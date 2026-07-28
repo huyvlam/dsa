@@ -19,13 +19,13 @@ class TrieTest {
 
     @Test
     @DisplayName("Should add and search a complete word in the trie")
-    void testInsertAndSearch() {
+    void testInsertAndSearchWord() {
         trie.insert("ant");
         trie.insert("antic");
 
-        assertTrue(trie.searchWord("ant"));
-        assertFalse(trie.searchWord("anti"), "Search only looks for a complete word");
-        assertTrue(trie.searchWord("antic"));
+        assertTrue(trie.search("ant"));
+        assertFalse(trie.search("anti"), "Search returns true only for complete word");
+        assertTrue(trie.search("antic"));
     }
 
     @Test
@@ -48,5 +48,37 @@ class TrieTest {
         }
 
         assertLinesMatch(words, trie.findWordsWithPrefix("ap"));
+    }
+
+    @Test
+    @DisplayName("Should return true if exact matches are found for wild card search")
+    void testFindWordsWithWildcardSearch() {
+        List<String> words = Arrays.asList("apple", "application", "apron");
+        for (String word : words) {
+            trie.insert(word);
+        }
+
+        assertTrue(trie.searchWithWildcard("ap..."));
+        assertTrue(trie.searchWithWildcard("app.."));
+        assertTrue(trie.searchWithWildcard(".pplic.tion"));
+        assertFalse(trie.searchWithWildcard(".p.."));
+    }
+
+    @Test
+    @DisplayName("Should delete a word from the trie")
+    void testDeleteWord() {
+        List<String> words = Arrays.asList("apple", "apply", "apron", "app");
+        for (String word : words) {
+            trie.insert(word);
+        }
+
+        assertTrue(trie.search("app"));
+        assertTrue(trie.delete("app"), "App is deleted");
+        assertFalse(trie.search("app"), "App is no longer marked as a word");
+        assertTrue(trie.startsWith("app"), "App is now a prefix");
+
+        assertTrue(trie.delete("apply"), "Apply is deleted");
+        assertFalse(trie.search("apply"));
+        assertTrue(trie.search("apple"));
     }
 }
