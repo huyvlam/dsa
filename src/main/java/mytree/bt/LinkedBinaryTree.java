@@ -5,6 +5,17 @@ import myqueue.CircularArrayQueue;
 import java.util.function.Predicate;
 
 public class LinkedBinaryTree {
+
+    public static class BTNode {
+        int value;
+        BTNode left, right;
+        public BTNode(int value) {
+            this.value = value;
+            left = null;
+            right = null;
+        }
+    }
+
     BTNode root;
     private int size;
     private int maxPathSum;
