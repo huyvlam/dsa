@@ -41,13 +41,13 @@ class TrieTest {
 
     @Test
     @DisplayName("Should find and return all possible matches to a prefix")
-    void testFindWordsWithPrefix() {
+    void testGetWordsWithPrefix() {
         List<String> words = Arrays.asList("apple", "application", "apron");
         for (String word : words) {
             trie.insert(word);
         }
 
-        assertLinesMatch(words, trie.findWordsWithPrefix("ap"));
+        assertLinesMatch(words, trie.getWordsWithPrefix("ap"));
     }
 
     @Test

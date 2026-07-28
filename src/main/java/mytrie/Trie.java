@@ -62,7 +62,7 @@ public class Trie {
         return findNode(prefix) != null;
     }
 
-    public List<String> findWordsWithPrefix(String prefix) {
+    public List<String> getWordsWithPrefix(String prefix) {
         List<String> results = new ArrayList<>();
 
         TrieNode node = findNode(prefix);
