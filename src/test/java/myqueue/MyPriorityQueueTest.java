@@ -20,23 +20,23 @@ public class MyPriorityQueueTest {
     void testOffer() {
         assertNull(pq.peek());
 
-        assertTrue(pq.offer(new Person("Lamine", 18)));
-        assertEquals("Lamine", pq.peek().name);
-
         assertTrue(pq.offer(new Person("Nakamura", 24)));
         assertEquals("Nakamura", pq.peek().name, "Nakamura is at the top since he is older");
+
+        assertTrue(pq.offer(new Person("Lamine", 18)));
+        assertEquals("Lamine", pq.peek().name);
     }
 
     @Test
     @DisplayName("Should pop top element from the queue")
     void testPoll() {
-        pq.offer(new Person("Lamine", 18));
         pq.offer(new Person("Nakamura", 24));
+        pq.offer(new Person("Lamine", 18));
         pq.offer(new Person("Mbappe", 26));
 
-        assertEquals("Mbappe", pq.poll().name);
-        assertEquals("Nakamura", pq.poll().name);
         assertEquals("Lamine", pq.poll().name);
+        assertEquals("Nakamura", pq.poll().name);
+        assertEquals("Mbappe", pq.poll().name);
 
         assertNull(pq.peek());
     }
@@ -65,36 +65,36 @@ public class MyPriorityQueueTest {
     @Test
     @DisplayName("Should update an element and change its order based on new value")
     void testUpdate() {
+        pq.offer(new Person("Son", 35));
         pq.offer(new Person("Dembele", 27));
         pq.offer(new Person("Merino", 22));
         pq.offer(new Person("Sane", 30));
         pq.offer(new Person("Messi", 40));
-        pq.offer(new Person("Son", 35));
 
-        assertEquals("Messi", pq.peek().name);
+        assertEquals("Merino", pq.peek().name);
 
-        pq.update(0, new Person("Neuer", 42));
-        assertEquals("Neuer", pq.peek().name);
+        pq.update(2, new Person("Lukaka", 32));
+        assertEquals("Dembele", pq.peek().name);
 
-        pq.update(0, new Person("Neuer", 38));
-        assertEquals("Messi", pq.peek().name);
+        pq.update(0, new Person("Lamine", 18));
+        assertEquals("Lamine", pq.peek().name);
     }
 
     @Test
     @DisplayName("Should remove an element by a given index")
     void testRemoveByIndex() {
         pq.offer(new Person("Dembele", 27));
-        pq.offer(new Person("Sane", 30));
-        pq.offer(new Person("Messi", 40));
-        pq.offer(new Person("Son", 35));
+        pq.offer(new Person("Lamine", 18));
+        pq.offer(new Person("Mbappe", 26));
+        pq.offer(new Person("Nakamura", 24));
 
-        assertEquals("Messi", pq.peek().name);
+        assertEquals("Lamine", pq.peek().name);
 
-        pq.remove(2);
-        assertEquals("Son", pq.peek().name);
+        pq.remove(1);
+        assertEquals("Nakamura", pq.peek().name);
 
         pq.remove(3);
-        assertEquals("Sane", pq.peek().name);
+        assertEquals("Mbappe", pq.peek().name);
     }
 
     @Test

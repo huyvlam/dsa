@@ -9,14 +9,14 @@
 package myqueue;
 
 import myheap.IndexComparator;
-import myheap.MaxBinaryHeap;
+import myheap.MinBinaryHeap;
 import myheap.PositionTracker;
 
 import java.util.Arrays;
 import java.util.Comparator;
 
 public class MyPriorityQueue<E extends Comparable<? super E>> {
-    private final MaxBinaryHeap heap;
+    private final MinBinaryHeap heap;
     private final Object[] registry;
     private final int[] inverseMap;
     private final int[] freeSlots;
@@ -30,7 +30,7 @@ public class MyPriorityQueue<E extends Comparable<? super E>> {
 
     @SuppressWarnings("unchecked")
     public MyPriorityQueue(int capacity, Comparator<? super E> comparator) {
-        heap = new MaxBinaryHeap(capacity);
+        heap = new MinBinaryHeap(capacity);
         registry = new Object[capacity];
         inverseMap = new int[capacity];
         freeSlots = new int[capacity];
