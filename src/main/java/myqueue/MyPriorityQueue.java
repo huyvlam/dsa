@@ -47,7 +47,15 @@ public class MyPriorityQueue<E extends Comparable<? super E>> {
         this(capacity, Comparator.naturalOrder());
     }
 
-    public void enqueue(E element) {
+    public int size() {
+        return size;
+    }
+
+    public boolean isEmpty() {
+        return size == 0;
+    }
+
+    public boolean add(E element) {
         if (size >= registry.length) {
             throw new IllegalStateException("Queue is full");
         }
@@ -57,20 +65,24 @@ public class MyPriorityQueue<E extends Comparable<? super E>> {
         size++;
 
         heap.insert(newIndex, indexComparator, positionTracker);
+        return true;
     }
 
-    public void dequeue() {
+    public E poll() {
         if (size <= 0) {
-            throw new IllegalStateException("Queue is empty");
+            return null;
         }
 
         int removedIndex = heap.pop(indexComparator, positionTracker);
 
+        E polled = (E) registry[removedIndex];
         registry[removedIndex] = null;
         inverseMap[removedIndex] = -1;
 
         freeSlots[++freeSlotIndex] = removedIndex;
         size--;
+
+        return polled;
     }
 
     public void update(int index, E newElement) {
