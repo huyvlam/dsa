@@ -55,7 +55,7 @@ public class MyPriorityQueue<E extends Comparable<? super E>> {
         return size == 0;
     }
 
-    public boolean add(E element) {
+    public boolean offer(E element) {
         if (size >= registry.length) {
             throw new IllegalStateException("Queue is full");
         }
