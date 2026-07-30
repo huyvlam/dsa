@@ -58,10 +58,10 @@ class TrieTest {
             trie.insert(word);
         }
 
-        assertTrue(trie.searchWithWildcard("ap..."));
-        assertTrue(trie.searchWithWildcard("app.."));
-        assertTrue(trie.searchWithWildcard(".pplic.tion"));
-        assertFalse(trie.searchWithWildcard(".p.."));
+        assertTrue(trie.searchWithWildcard("ap..."), "Matches: apple, apron");
+        assertTrue(trie.searchWithWildcard("app.."), "Matches apple");
+        assertTrue(trie.searchWithWildcard(".pplic.tion"), "Matches application");
+        assertFalse(trie.searchWithWildcard(".p.."), "Matches none in the list");
     }
 
     @Test
@@ -73,12 +73,39 @@ class TrieTest {
         }
 
         assertTrue(trie.search("app"));
-        assertTrue(trie.delete("app"), "App is deleted");
-        assertFalse(trie.search("app"), "App is no longer marked as a word");
-        assertTrue(trie.startsWith("app"), "App is now a prefix");
+        assertTrue(trie.delete("app"), "app is deleted");
+        assertFalse(trie.search("app"), "app is no longer marked as a word");
+        assertTrue(trie.startsWith("app"), "app is now a prefix");
 
-        assertTrue(trie.delete("apply"), "Apply is deleted");
+        assertTrue(trie.delete("apply"), "apply is deleted");
         assertFalse(trie.search("apply"));
         assertTrue(trie.search("apple"));
+    }
+
+    @Test
+    @DisplayName("Should return top-K words sorted by frequency")
+    void testGetTopKWithPrefix() {
+        trie.insert("apple", 10);
+        trie.insert("apartment", 8);
+        trie.insert("polychromatic", 3);
+        trie.insert("app", 5);
+        trie.insert("application", 2);
+
+        List<String> top2 = trie.getTopKWithPrefix("ap", 2);
+        assertEquals(Arrays.asList("apple", "apartment"), top2, "Return exactly 2 matches");
+
+        // there's less matching results than expected
+        List<String> top10 = trie.getTopKWithPrefix("ap", 10);
+        assertEquals(Arrays.asList("apple", "apartment", "app", "application"), top10, "Return all matches there are");
+
+        // remove the highest frequency word should change the results
+        assertTrue(trie.delete("apple"));
+        List<String> top2AfterDelete = trie.getTopKWithPrefix("ap", 2);
+        assertEquals(Arrays.asList("apartment", "app"), top2AfterDelete);
+
+        // edge cases: non-existent prefix and invalid K
+        assertTrue(trie.getTopKWithPrefix("xyz", 5).isEmpty());
+        assertTrue(trie.getTopKWithPrefix("app", 0).isEmpty());
+        assertTrue(trie.getTopKWithPrefix("app", -1).isEmpty());
     }
 }

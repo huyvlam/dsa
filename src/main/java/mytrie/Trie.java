@@ -1,19 +1,21 @@
 package mytrie;
 
-import java.util.ArrayList;
-import java.util.List;
+import myqueue.MyPriorityQueue;
+
+import java.util.*;
 
 public class Trie {
 
     private static class TrieNode {
-        private final TrieNode[] children;
+        private final TrieNode[] children = new TrieNode[26];
         private boolean isEndOfWord;
         private int frequency;
+    }
 
-        public TrieNode() {
-            children = new TrieNode[26];
-            isEndOfWord = false;
-            frequency = 0;
+    private record WordCandidate(String word, int frequency) implements Comparable<WordCandidate> {
+        @Override
+        public int compareTo(WordCandidate other) {
+            return Integer.compare(this.frequency, other.frequency);
         }
     }
 
@@ -36,6 +38,22 @@ public class Trie {
         }
 
         cur.isEndOfWord = true;
+    }
+
+    public void insert(String word, int weight) {
+        TrieNode cur = root;
+
+        for (char c : word.toCharArray()) {
+            int index = Character.toLowerCase(c) - 'a';
+
+            if (cur.children[index] == null) {
+                cur.children[index] = new TrieNode();
+            }
+            cur = cur.children[index];
+        }
+
+        cur.isEndOfWord = true;
+        cur.frequency += weight;
     }
 
     private TrieNode findNode(String str) {
@@ -147,7 +165,7 @@ public class Trie {
             return hasNoChild(node);
         }
 
-        // Traverse thru each character of the word
+        // Traverse the word for each character
         int charIndex = Character.toLowerCase(word.charAt(index)) - 'a';
         TrieNode charNode = node.children[charIndex];
 
@@ -178,5 +196,53 @@ public class Trie {
         return true;
     }
 
+    public List<String> getTopKWithPrefix(String prefix, int k) {
+        if (prefix == null || prefix.isEmpty() || k <= 0) {
+            return Collections.emptyList();
+        }
 
+        // Find prefix node
+        TrieNode node = findNode(prefix);
+        if (node == null) {
+            return Collections.emptyList();
+        }
+
+        // Create an ordered list to store matches
+        MyPriorityQueue<WordCandidate> minHeap = new MyPriorityQueue<>(
+                k + 1, Comparator.comparingInt(word -> word.frequency)
+        );
+
+        dfsTopK(node, new StringBuilder(prefix), minHeap, k);
+
+        // Drain the heap and reverse
+        LinkedList<String> results = new LinkedList<>();
+        while (!minHeap.isEmpty()) {
+            results.addFirst(minHeap.poll().word);
+        }
+
+        return results;
+    }
+
+    private void dfsTopK(TrieNode node, StringBuilder word, MyPriorityQueue<WordCandidate> minHeap, int k) {
+        // We find a complete word, add it to min heap
+        if (node.isEndOfWord) {
+            minHeap.offer(new WordCandidate(word.toString(), node.frequency));
+
+            // If heap size exceeds k, remove the word w/ the lowest frequency
+            if (minHeap.size() > k) {
+                minHeap.poll();
+            }
+        }
+
+        // Traverse the trie, record each complete word
+        for (int i = 0; i < 26; i++) {
+            TrieNode child = node.children[i];
+
+            if (child != null) {
+                word.append((char) ('a' + i));
+                dfsTopK(child, word, minHeap, k);
+                word.deleteCharAt(word.length() - 1);
+            }
+        }
+    }
 }
