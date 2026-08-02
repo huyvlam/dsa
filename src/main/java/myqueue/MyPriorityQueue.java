@@ -1,9 +1,10 @@
 /*
  * Priority Queue
- * Use binary heap as the engine for maintaining order
- * Use registry list as actual storage for entries
- * Use inverse map to bridge between heap and registry
- * Use free slots to keep track of released spaces
+ * + Use binary heap as the engine for maintaining order
+ * + Use registry list as actual storage for entries
+ * + Use inverse map to bridge between heap and registry
+ * + Use free slots to keep track of released spaces
+ * + Use comparable rather than allow generic equal comparison to avoid runtime error
  */
 
 package myqueue;
@@ -15,6 +16,7 @@ import myheap.PositionTracker;
 import java.util.Arrays;
 import java.util.Comparator;
 
+// Comparable is preferred over generic <E> to avoid equal comparison
 public class MyPriorityQueue<E extends Comparable<? super E>> {
     private final MinBinaryHeap heap;
     private final Object[] registry;
