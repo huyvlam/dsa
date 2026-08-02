@@ -1,27 +1,30 @@
 package myqueue;
 
+import java.util.Arrays;
 import java.util.NoSuchElementException;
+import java.util.Objects;
 
 public class CircularArrayQueue<E> {
-    private E[] queue;
+    private final Object[] array;
     private final int capacity;
+
     private int size;
     private int front;
-    private int end;
+    private int rear;
 
     public CircularArrayQueue(int capacity) {
         this.capacity = capacity;
-        queue = (E[]) new Object[capacity];
+        array = new Object[capacity];
         size = 0;
         front = 0;
-        end = -1;
+        rear = -1;
     }
 
     public void clear() {
-        queue = (E[]) new Object[capacity];
+        Arrays.fill(array, null);
         size = 0;
         front = 0;
-        end = -1;
+        rear = -1;
     }
 
     public boolean isEmpty() {
@@ -32,55 +35,58 @@ public class CircularArrayQueue<E> {
         return size;
     }
 
-    public boolean add(E value) {
-        if (size == queue.length) throw new IllegalStateException("Queue is full");
+    public boolean offer(E value) {
+        if (size == array.length) return false;
 
-        end = (end + 1) % queue.length;
-        queue[end] = value;
+        rear = (rear + 1) % array.length;
+        array[rear] = value;
         size++;
         return true;
     }
 
-    public boolean offer(E value) {
-        if (size == queue.length) return false;
-
-        end = (end + 1) % queue.length;
-        queue[end] = value;
-        size++;
+    public boolean add(E value) {
+        if (!offer(value)) {
+            throw new IllegalStateException("Queue is full");
+        }
         return true;
     }
 
     public E poll() {
         if (size == 0) return null;
 
-        E polled = queue[front];
-        front = (front + 1) % queue.length;
+        E polled = (E) array[front];
+        array[front] = null;
+        front = (front + 1) % array.length;
         size--;
         return polled;
     }
 
     public E remove() {
-        if (size == 0) throw new NoSuchElementException("Queue is empty");
-
-        E removed = queue[front];
-        front = (front + 1) % queue.length;
-        size--;
+        E removed = poll();
+        if (removed == null) {
+            throw new NoSuchElementException("Queue is empty");
+        }
         return removed;
     }
 
     public E peek() {
-        return size == 0 ? null : queue[front];
+        return size == 0 ? null : (E) array[front];
     }
 
     public E element() {
-        if (size == 0) throw new NoSuchElementException("Queue is empty");
-
-        return queue[front];
+        E value = peek();
+        if (value == null) {
+            throw new NoSuchElementException("Queue is empty");
+        }
+        return value;
     }
 
     public boolean contains(E value) {
         for (int i = 0; i < size; i++) {
-            if (queue[i] == value) return true;
+            int index = (front + i) % array.length;
+            if (Objects.equals(array[index], value)) {
+                return true;
+            }
         }
         return false;
     }
