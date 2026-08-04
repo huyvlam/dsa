@@ -65,37 +65,60 @@ class AdjListGraphTest {
 
     @Test
     @DisplayName("Should traverse in BFS and return all vertices found")
-    void testBfsGetVertices() {
+    void testBfsVertices() {
         addEdgeDirected();
-        assertEquals(Arrays.asList("A","B","C","D","E"), directed.bfsGetVertices("A"));
+        assertEquals(Arrays.asList("A","B","C","D","E"), directed.bfsVertices("A"));
 
         addEdgeUndirected();
-        assertEquals(Arrays.asList("A","B","C","D","E"), undirected.bfsGetVertices("A"));
+        assertEquals(Arrays.asList("A","B","C","D","E"), undirected.bfsVertices("A"));
     }
 
     @Test
     @DisplayName("Should traverse in DFS and return all vertices found")
-    void testDfsGetVertices() {
+    void testDfsVertices() {
         addEdgeDirected();
-        assertEquals(Arrays.asList("A","B","D","E","C"), directed.dfsGetVertices("A"));
+        assertEquals(Arrays.asList("A","B","D","E","C"), directed.dfsVertices("A"));
 
         addEdgeUndirected();
-        assertEquals(Arrays.asList("A","B","D","E","C"), undirected.dfsGetVertices("A"));
+        assertEquals(Arrays.asList("A","B","D","E","C"), undirected.dfsVertices("A"));
     }
 
     @Test
-    @DisplayName("Should traverse in BFS and return all vertices found")
+    @DisplayName("Should return empty list for non-existent vertex")
     void testEdgeCases() {
         directed.addVertex("Iso");
-        assertEquals(Collections.emptyList(), directed.bfsGetVertices("Unknown"));
-        assertEquals(Collections.emptyList(), directed.dfsGetVertices("Unknown"));
-        assertEquals(Arrays.asList("Iso"), directed.bfsGetVertices("Iso"));
-        assertEquals(Arrays.asList("Iso"), directed.dfsGetVertices("Iso"));
+        assertEquals(Collections.emptyList(), directed.bfsVertices("Unknown"), "Empty list for non-existent vertex");
+        assertEquals(Collections.emptyList(), directed.dfsVertices("Unknown"));
+        assertEquals(Arrays.asList("Iso"), directed.bfsVertices("Iso"));
+        assertEquals(Arrays.asList("Iso"), directed.dfsVertices("Iso"));
 
         undirected.addVertex("Iso");
-        assertEquals(Collections.emptyList(), undirected.bfsGetVertices("Unknown"));
-        assertEquals(Collections.emptyList(), undirected.dfsGetVertices("Unknown"));
-        assertEquals(Arrays.asList("Iso"), undirected.bfsGetVertices("Iso"));
-        assertEquals(Arrays.asList("Iso"), undirected.dfsGetVertices("Iso"));
+        assertEquals(Collections.emptyList(), undirected.bfsVertices("Unknown"));
+        assertEquals(Collections.emptyList(), undirected.dfsVertices("Unknown"));
+        assertEquals(Arrays.asList("Iso"), undirected.bfsVertices("Iso"));
+        assertEquals(Arrays.asList("Iso"), undirected.dfsVertices("Iso"));
+    }
+
+    @Test
+    @DisplayName("Should detect cycle in an undirected graph")
+    void testCycleUndirected() {
+        addEdgeUndirected();
+        assertFalse(undirected.hasCycle(), "A-B-D are connected, A-C are connected. No cycle");
+
+        undirected.addEdge("C", "D");
+        assertTrue(undirected.hasCycle(), "Connecting C-D forms a cycle A-B-D-C-A");
+    }
+
+    @Test
+    @DisplayName("Should detect cycle in a directed graph")
+    void testCycleDirected() {
+        addEdgeDirected();
+        assertFalse(directed.hasCycle(), "A-B-D are connected, A-C are connected");
+
+        directed.addEdge("C", "D");
+        assertFalse(directed.hasCycle(), "Connecting C-D does not form cycle since C is not directed to A");
+
+        directed.addEdge("D", "A");
+        assertTrue(directed.hasCycle(), "Directing A to A forms a cycle");
     }
 }

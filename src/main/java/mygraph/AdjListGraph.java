@@ -59,7 +59,7 @@ public class AdjListGraph<T> {
         return adjList.get(id);
     }
 
-    public List<T> bfsGetVertices(T vertex) {
+    public List<T> bfsVertices(T vertex) {
         int startId = getId(vertex);
         if (startId < 0 || startId >= adjList.size()) {
             return Collections.emptyList();
@@ -89,7 +89,7 @@ public class AdjListGraph<T> {
         return result;
     }
 
-    public List<T> dfsGetVertices(T vertex) {
+    public List<T> dfsVertices(T vertex) {
         int startId = getId(vertex);
         if (startId < 0 || startId >= adjList.size()) {
             return Collections.emptyList();
@@ -98,20 +98,109 @@ public class AdjListGraph<T> {
         List<T> result = new ArrayList<>();
         boolean[] visited = new boolean[idToVertex.size()];
 
-        dfsGetVertices(startId, visited, result);
+        dfsVertices(startId, visited, result);
 
         return result;
     }
 
-    private void dfsGetVertices(int id, boolean[] visited, List<T> result) {
+    private void dfsVertices(int id, boolean[] visited, List<T> result) {
         visited[id] = true;
         result.add(idToVertex.get(id));
 
         for (Edge edge : adjList.get(id)) {
             int neighborId = edge.getTargetId();
             if (!visited[neighborId]) {
-                dfsGetVertices(neighborId, visited, result);
+                dfsVertices(neighborId, visited, result);
             }
         }
+    }
+
+
+    public boolean hasCycle() {
+        if (isDirected) {
+            return hasCycleDirected();
+        } else {
+            return hasCycleUndirected();
+        }
+    }
+
+    private boolean hasCycleDirected() {
+        int n = idToVertex.size();
+
+        // States: 0 = UNVISITED, 1 = VISITING, 2 = VISITED
+        int[] state = new int[n];
+
+        // Loop thru all nodes and check their neighbors
+        for (int i = 0; i < n; i++) {
+            if (state[i] == 0) {
+                if (dfsCycleDirected(i, state)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean dfsCycleDirected(int id, int[] state) {
+        // Set the current vertex to VISITING state
+        state[id] = 1;
+
+        // Check all neighbors
+        for (Edge edge : adjList.get(id)) {
+            int neighborId = edge.getTargetId();
+
+            // If neighbor state is UNVISITED, recursively dfs to check its neighbor
+            if (state[neighborId] == 0) {
+                // If the call stack return true, a cycle is found
+                if (dfsCycleDirected(neighborId, state)) {
+                    return true;
+                }
+            // If neighbor state is VISITING, a cycle is found
+            } else if (state[neighborId] == 1) {
+                return true;
+            }
+        }
+
+        // Set the current vertex to VISITED state
+        state[id] = 2;
+        return false;
+    }
+
+    private boolean hasCycleUndirected() {
+        int n = idToVertex.size();
+        boolean[] visited = new boolean[n];
+
+        // Loop thru all the nodes and check their neighbors
+        for (int i = 0; i < n; i++) {
+            if (!visited[i]) {
+                if (dfsCycleUndirected(i, -1, visited)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean dfsCycleUndirected(int currentId, int parentId, boolean[] visited) {
+        visited[currentId] = true;
+
+        // Check all neighbors and pass the vertex along as parent
+        for (Edge edge : adjList.get(currentId)) {
+            int neighborId = edge.getTargetId();
+
+            // If a neighboring vertex is not yet visited, recursively dfs to check its neighbors
+            if (!visited[neighborId]) {
+                // If the call stack returns true then a cycle is found
+                if (dfsCycleUndirected(neighborId, currentId, visited)) {
+                    return true;
+                }
+            } else {
+                // If a neighbor is already visited, but it's not the parent then a cycle is found
+                if (neighborId != parentId) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 }
