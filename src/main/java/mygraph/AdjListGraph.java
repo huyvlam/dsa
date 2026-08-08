@@ -130,7 +130,7 @@ public class AdjListGraph<T> {
         // States: 0 = UNVISITED, 1 = VISITING, 2 = VISITED
         int[] state = new int[n];
 
-        // Loop thru all nodes and check their neighbors
+        // Loop thru all unvisited vertices and check their neighbors
         for (int i = 0; i < n; i++) {
             if (state[i] == 0) {
                 if (dfsCycleDirected(i, state)) {
@@ -170,7 +170,7 @@ public class AdjListGraph<T> {
         int n = idToVertex.size();
         boolean[] visited = new boolean[n];
 
-        // Loop thru all the nodes and check their neighbors
+        // Loop thru all unvisited vertices and check their neighbors
         for (int i = 0; i < n; i++) {
             if (!visited[i]) {
                 if (dfsCycleUndirected(i, -1, visited)) {
@@ -202,5 +202,70 @@ public class AdjListGraph<T> {
             }
         }
         return false;
+    }
+
+    public ShortestPath<T> dijkstra(T startVertex) {
+        int startId = vertexToId.getOrDefault(startVertex, -1);
+        if (startId < 0 || startId >= idToVertex.size()) {
+            return null;
+        }
+
+        int n = idToVertex.size();
+
+        // Storing the shortest distance from the source to each vertex
+        double[] dist = new double[n];
+        Arrays.fill(dist, Double.POSITIVE_INFINITY);
+
+        // Storing previous nodes along the shortest path
+        int[] parent = new int[n];
+        Arrays.fill(parent, -1);
+
+        // The source vertex has a distance of 0
+        dist[startId] = 0;
+
+        // MinPQ track (id, dist) pair w/ the smallest distance
+        PriorityQueue<int[]> minPQ = new PriorityQueue<>(Comparator.comparingDouble(a -> a[1]));
+        minPQ.offer(new int[]{startId, (int) dist[startId]}); // enqueue the start id/distance pair
+
+        while (!minPQ.isEmpty()) {
+            int[] cur = minPQ.poll(); // process the pair w/ smallest distance
+            int u = cur[0]; // id
+            double d = cur[1]; // distance
+
+            // Current distance is greater than what is being stored, we skip
+            if (d > dist[u]) continue;
+
+            // Loop thru all neighbors
+            for (Edge edge : adjList.get(u)) {
+                int v = edge.getTargetId();
+                double weight = edge.getWeight();
+
+                // Add the current stored distance and weight
+                // Check if the sum is less than the stored distance for neighbor
+                if (dist[u] + weight < dist[v]) {
+                    dist[v] = dist[u] + weight; // set the stored distance of neighbor to the sum
+                    parent[v] = u; // set the parent of neighbor to current
+                    minPQ.offer(new int[]{v, (int) dist[v]}); // place the neighbor (id, distance) into the queue to determine which pair to process next
+                }
+            }
+        }
+
+        // Convert the dist[], parent[] to ShortestPath object
+        return formatDijkstra(dist, parent);
+    }
+
+    private ShortestPath<T> formatDijkstra(double[] dist, int[] parent) {
+        Map<T, Double> distances = new HashMap<>();
+        Map<T, T> prevNodes = new HashMap<>();
+
+        for (int i = 0; i < parent.length; i++) {
+            distances.put(idToVertex.get(i), dist[i]);
+            int parentId = parent[i];
+            if (parentId != -1) {
+                prevNodes.put(idToVertex.get(i), idToVertex.get(parentId));
+            }
+        }
+
+        return new ShortestPath<>(distances, prevNodes);
     }
 }

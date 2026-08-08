@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -19,14 +20,14 @@ class AdjListGraphTest {
         undirected = new AdjListGraph<>(false);
     }
 
-    void addEdgeDirected() {
+    private void addEdgeDirected() {
         directed.addEdge("A", "B", 1.0);
         directed.addEdge("A", "C", 2.0);
         directed.addEdge("B", "D", 3.0);
         directed.addEdge("B", "E", 4.0);
     }
 
-    void addEdgeUndirected() {
+    private void addEdgeUndirected() {
         undirected.addEdge("A", "B");
         undirected.addEdge("A", "C");
         undirected.addEdge("B", "D");
@@ -87,38 +88,69 @@ class AdjListGraphTest {
     @DisplayName("Should return empty list for non-existent vertex")
     void testEdgeCases() {
         directed.addVertex("Iso");
-        assertEquals(Collections.emptyList(), directed.bfsVertices("Unknown"), "Empty list for non-existent vertex");
+        assertEquals(Collections.emptyList(), directed.bfsVertices("Unknown"), "Non-existent vertex return empty list");
         assertEquals(Collections.emptyList(), directed.dfsVertices("Unknown"));
-        assertEquals(Arrays.asList("Iso"), directed.bfsVertices("Iso"));
-        assertEquals(Arrays.asList("Iso"), directed.dfsVertices("Iso"));
+        assertEquals(List.of("Iso"), directed.bfsVertices("Iso"), "The list contains only one vertex w/o neighbor");
+        assertEquals(List.of("Iso"), directed.dfsVertices("Iso"));
 
         undirected.addVertex("Iso");
-        assertEquals(Collections.emptyList(), undirected.bfsVertices("Unknown"));
+        assertEquals(Collections.emptyList(), undirected.bfsVertices("Unknown"), "Non-existent vertex return empty list");
         assertEquals(Collections.emptyList(), undirected.dfsVertices("Unknown"));
-        assertEquals(Arrays.asList("Iso"), undirected.bfsVertices("Iso"));
-        assertEquals(Arrays.asList("Iso"), undirected.dfsVertices("Iso"));
+        assertEquals(List.of("Iso"), undirected.bfsVertices("Iso"), "The list contains only one vertex w/o neighbor");
+        assertEquals(List.of("Iso"), undirected.dfsVertices("Iso"));
     }
 
     @Test
-    @DisplayName("Should detect cycle in an undirected graph")
+    @DisplayName("Detect cycle in an undirected graph")
     void testCycleUndirected() {
         addEdgeUndirected();
-        assertFalse(undirected.hasCycle(), "A-B-D are connected, A-C are connected. No cycle");
+        assertFalse(undirected.hasCycle(), "A-B-D and A-C are separate islands and disconnected");
 
         undirected.addEdge("C", "D");
         assertTrue(undirected.hasCycle(), "Connecting C-D forms a cycle A-B-D-C-A");
     }
 
     @Test
-    @DisplayName("Should detect cycle in a directed graph")
+    @DisplayName("Detect cycle in a directed graph")
     void testCycleDirected() {
         addEdgeDirected();
-        assertFalse(directed.hasCycle(), "A-B-D are connected, A-C are connected");
+        assertFalse(directed.hasCycle(), "A-B-D and A-C are separate islands and disconnected");
 
         directed.addEdge("C", "D");
         assertFalse(directed.hasCycle(), "Connecting C-D does not form cycle since C is not directed to A");
 
         directed.addEdge("D", "A");
-        assertTrue(directed.hasCycle(), "Directing A to A forms a cycle");
+        assertTrue(directed.hasCycle(), "Directing D to A forms a cycle");
+    }
+
+    @Test
+    @DisplayName("Should compute the shortest path from a source vertex")
+    void testDijkstraShortestPath() {
+        addEdgeDirected();
+        ShortestPath<String> sPath = directed.dijkstra("A");
+
+        List<String> pathE = sPath.getPathTo("E");
+        assertEquals(Arrays.asList("A", "B", "E"), pathE);
+        assertEquals(6, getTotalDistance(pathE, sPath));
+
+        List<String> pathD = sPath.getPathTo("D");
+        assertEquals(Arrays.asList("A", "B", "D"), pathD);
+        assertEquals(5, getTotalDistance(pathD, sPath));
+
+        List<String> pathC = sPath.getPathTo("C");
+        assertEquals(Arrays.asList("A", "C"), pathC);
+        assertEquals(2, getTotalDistance(pathC, sPath));
+
+        List<String> pathA = sPath.getPathTo("A");
+        assertEquals(List.of("A"), pathA);
+        assertEquals(0, getTotalDistance(pathA, sPath));
+    }
+
+    private double getTotalDistance(List<String> path, ShortestPath<String> sPath) {
+        double totalDist = 0;
+        for (String vert : path) {
+            totalDist += sPath.getDistanceTo(vert);
+        }
+        return totalDist;
     }
 }
