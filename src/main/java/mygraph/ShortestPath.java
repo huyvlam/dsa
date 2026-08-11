@@ -1,7 +1,5 @@
 package mygraph;
 
-import mystack.MyStack;
-
 import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
@@ -9,11 +7,11 @@ import java.util.Map;
 
 public class ShortestPath<T> {
     public final Map<T, Double> distances;
-    public final Map<T, T> prevNodes;
+    public final Map<T, T> parentNodes;
 
-    public ShortestPath(Map<T, Double> distances, Map<T, T> prevNodes) {
+    public ShortestPath(Map<T, Double> distances, Map<T, T> parentNodes) {
         this.distances = distances;
-        this.prevNodes = prevNodes;
+        this.parentNodes = parentNodes;
     }
 
     public double getDistanceTo(T target) {
@@ -30,7 +28,7 @@ public class ShortestPath<T> {
 
         while (cur != null) {
             path.addFirst(cur);
-            cur = prevNodes.get(cur);
+            cur = parentNodes.get(cur);
         }
 
         return path;
