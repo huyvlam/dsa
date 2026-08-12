@@ -1,6 +1,7 @@
 package mygraph;
 
 import myqueue.CircularArrayQueue;
+import mystack.MyStack;
 
 import java.util.*;
 
@@ -38,13 +39,13 @@ public class AdjListGraph<T> {
     }
 
     public void addEdge(T u, T v, double weight) {
-        int idU = addVertex(u);
-        int idV = addVertex(v);
+        int uId = addVertex(u);
+        int vId = addVertex(v);
 
-        adjList.get(idU).add(new Edge(idV, weight));
+        adjList.get(uId).add(new Edge(vId, weight));
 
         if (!isDirected) {
-            adjList.get(idV).add(new Edge(idU, weight));
+            adjList.get(vId).add(new Edge(uId, weight));
         }
     }
 
@@ -59,7 +60,7 @@ public class AdjListGraph<T> {
         return adjList.get(id);
     }
 
-    public List<T> bfsVertices(T vertex) {
+    public List<T> bfs(T vertex) {
         int startId = getId(vertex);
         if (startId < 0 || startId >= adjList.size()) {
             return Collections.emptyList();
@@ -89,7 +90,7 @@ public class AdjListGraph<T> {
         return result;
     }
 
-    public List<T> dfsVertices(T vertex) {
+    public List<T> dfs(T vertex) {
         int startId = getId(vertex);
         if (startId < 0 || startId >= adjList.size()) {
             return Collections.emptyList();
@@ -98,19 +99,19 @@ public class AdjListGraph<T> {
         List<T> result = new ArrayList<>();
         boolean[] visited = new boolean[idToVertex.size()];
 
-        dfsVertices(startId, visited, result);
+        dfsPreorder(startId, visited, result);
 
         return result;
     }
 
-    private void dfsVertices(int id, boolean[] visited, List<T> result) {
+    private void dfsPreorder(int id, boolean[] visited, List<T> result) {
         visited[id] = true;
         result.add(idToVertex.get(id));
 
         for (Edge edge : adjList.get(id)) {
             int neighborId = edge.getTargetId();
             if (!visited[neighborId]) {
-                dfsVertices(neighborId, visited, result);
+                dfsPreorder(neighborId, visited, result);
             }
         }
     }
@@ -133,7 +134,7 @@ public class AdjListGraph<T> {
         // Loop thru all unvisited vertices and check their neighbors
         for (int i = 0; i < n; i++) {
             if (state[i] == 0) {
-                if (dfsCycleDirected(i, state)) {
+                if (cycleDirectedDfs(i, state)) {
                     return true;
                 }
             }
@@ -141,7 +142,7 @@ public class AdjListGraph<T> {
         return false;
     }
 
-    private boolean dfsCycleDirected(int id, int[] state) {
+    private boolean cycleDirectedDfs(int id, int[] state) {
         // Set the current vertex to VISITING state
         state[id] = 1;
 
@@ -152,7 +153,7 @@ public class AdjListGraph<T> {
             // If neighbor state is UNVISITED, recursively dfs to check its neighbor
             if (state[neighborId] == 0) {
                 // If the call stack return true, a cycle is found
-                if (dfsCycleDirected(neighborId, state)) {
+                if (cycleDirectedDfs(neighborId, state)) {
                     return true;
                 }
             // If neighbor state is VISITING, a cycle is found
@@ -173,7 +174,7 @@ public class AdjListGraph<T> {
         // Loop thru all unvisited vertices and check their neighbors
         for (int i = 0; i < n; i++) {
             if (!visited[i]) {
-                if (dfsCycleUndirected(i, -1, visited)) {
+                if (cycleUndirectedDfs(i, -1, visited)) {
                     return true;
                 }
             }
@@ -181,7 +182,7 @@ public class AdjListGraph<T> {
         return false;
     }
 
-    private boolean dfsCycleUndirected(int currentId, int parentId, boolean[] visited) {
+    private boolean cycleUndirectedDfs(int currentId, int parentId, boolean[] visited) {
         visited[currentId] = true;
 
         // Check all neighbors and pass the vertex along as parent
@@ -191,7 +192,7 @@ public class AdjListGraph<T> {
             // If a neighboring vertex is not yet visited, recursively dfs to check its neighbors
             if (!visited[neighborId]) {
                 // If the call stack returns true then a cycle is found
-                if (dfsCycleUndirected(neighborId, currentId, visited)) {
+                if (cycleUndirectedDfs(neighborId, currentId, visited)) {
                     return true;
                 }
             } else {
@@ -260,6 +261,7 @@ public class AdjListGraph<T> {
 
         for (int i = 0; i < parent.length; i++) {
             distances.put(idToVertex.get(i), dist[i]);
+
             int parentId = parent[i];
             if (parentId != -1) {
                 prevNodes.put(idToVertex.get(i), idToVertex.get(parentId));
@@ -267,5 +269,108 @@ public class AdjListGraph<T> {
         }
 
         return new ShortestPath<>(distances, prevNodes);
+    }
+
+
+    /*
+     * Linear ordering of vertices in a directed graph
+     *
+     * Rules:
+     *  1. Graph must have no loop nor cycle
+     *  2. Graph can have more than one topo sort
+     *  3. A node appears in sequence only after all its dependencies did
+     */
+    public List<T> topologicalSortDfs() {
+        if (!isDirected || hasCycle()) {
+            return Collections.emptyList();
+        }
+
+        int n =idToVertex.size();
+        boolean[] visited = new boolean[n];
+        MyStack<Integer> stack = new MyStack<>(); // Stack store vertices in post order dfs
+
+        // Loop thru every vertex to ensure isolated/disconnected components are included
+        for (int i = 0; i < n; i++) {
+            if (!visited[i]) {
+                topoPostorder(i, visited, stack);
+            }
+        }
+
+        List<T> result = new ArrayList<>();
+        // Pop stack element one by one to create a reverse postorder
+        while (!stack.empty()) {
+            result.add(idToVertex.get(stack.pop()));
+        }
+
+        return result;
+    }
+
+    private void topoPostorder(int curId, boolean[] visited, MyStack<Integer> stack) {
+        visited[curId] = true;
+
+        // Visit all neighbors
+        for (Edge edge : adjList.get(curId)) {
+            int neighborId = edge.getTargetId();
+
+            // Recur this step for each unvisited neighbor
+            if (!visited[neighborId]) {
+                topoPostorder(neighborId, visited, stack);
+            }
+        }
+        // Store the vertex in stack after all neighbors have been visited
+        stack.push(curId);
+    }
+
+    public List<T> topologicalSortBfs() {
+        if (!isDirected) {
+            return Collections.emptyList();
+        }
+
+        int n = idToVertex.size();
+        int[] inDegrees = new int[n];
+
+        // Calculate in-degree for each vertex
+        for (int i = 0; i < n; i++) {
+            for (Edge edge : adjList.get(i)) {
+                int neighborId = edge.getTargetId();
+                inDegrees[neighborId]++;
+            }
+        }
+
+        CircularArrayQueue<Integer> queue = new CircularArrayQueue<>(n);
+
+        // Enqueue nodes with inDegree == 0 (no incoming edge)
+        for (int i = 0; i < n; i++) {
+            if (inDegrees[i] == 0) {
+                queue.offer(i);
+            }
+        }
+
+        List<T> result = new ArrayList<>();
+
+        // Breadth first search
+        while (!queue.isEmpty()) {
+            int curId = queue.poll();
+            result.add(idToVertex.get(curId));
+
+            // Loop thru all neighbors
+            for (Edge edge : adjList.get(curId)) {
+                int neighborId = edge.getTargetId();
+                // Decrement the in degree of neighbor vertex
+                inDegrees[neighborId]--;
+
+                // Enqueue the vertex once it has 0 in degree
+                if (inDegrees[neighborId] == 0) {
+                    queue.offer(neighborId);
+                }
+            }
+        }
+
+        // Graph is cyclic if the result size is not equal to number of vertices
+        if (result.size() != n) {
+            return Collections.emptyList();
+        }
+
+        return result;
     }
 }
