@@ -244,12 +244,12 @@ class AdjListGraphTest {
         // BFS
         List<String> bfsTopo = directed.topologicalSortBfs();
         IO.println("BFS topological order for cyclic graph: " + bfsTopo);
-        assert bfsTopo.isEmpty() : "Cyclic graph should have empty list";
+        assert bfsTopo.isEmpty() : "BFS returns empty list for cyclic graph";
 
         // DFS
         List<String> dfsTopo = directed.topologicalSortDfs();
         IO.println("DFS topological order for cyclic graph: " + dfsTopo);
-        assert dfsTopo.isEmpty() : "Cyclic graph should have empty list";
+        assert dfsTopo.isEmpty() : "DFS returns empty list for cyclic graph";
     }
 
     @Test
@@ -260,11 +260,11 @@ class AdjListGraphTest {
         // BFS
         List<String> bfsTopo = undirected.topologicalSortBfs();
         IO.println("BFS topological order for undirected graph: " + bfsTopo);
-        assert bfsTopo.isEmpty() : "Undirected graph should have empty list";
+        assert bfsTopo.isEmpty() : "BFS returns empty list for undirected graph";
 
         // DFS
         List<String> dfsTopo = undirected.topologicalSortDfs();
         IO.println("Topological order for undirected graph: " + dfsTopo);
-        assert dfsTopo.isEmpty() : "Undirected graph should have empty list";
+        assert dfsTopo.isEmpty() : "DFS returns empty list for undirected graph";
     }
 }
