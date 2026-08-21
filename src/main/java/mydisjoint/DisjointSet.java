@@ -10,6 +10,7 @@ public class DisjointSet {
         size = new int[n];
         count = n;
 
+        // Initialize each as its own parent
         for (int i = 0; i < n; i++) {
             parent[i] = i;
             size[i] = 1;
@@ -26,7 +27,7 @@ public class DisjointSet {
             return p;
         }
 
-        // 2. Path Compression: link children of subtree directly to root
+        // 2. Path Compression: link children of subtree directly to the root to flatten the path
         return parent[p] = find(parent[p]);
     }
 
@@ -41,7 +42,7 @@ public class DisjointSet {
             root = parent[root];
         }
 
-        // 2. Path Compression: link elements of subtree directly to the root
+        // 2. Path Compression: link children of subtree directly to the root
         int cur = p;
         while (cur != root) {
             int next = parent[cur];
