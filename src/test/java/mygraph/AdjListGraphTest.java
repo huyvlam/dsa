@@ -1,12 +1,11 @@
 package mygraph;
 
+import mydisjoint.DisjointSet;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
+import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -133,9 +132,9 @@ class AdjListGraphTest {
 
     @Test
     @DisplayName("Should compute the shortest path directed from a source vertex")
-    void testDijkstraShortestPathDirected() {
+    void testDijkstraSPDirected() {
         edgesDirected();
-        ShortestPath<String> spDirected = directed.dijkstra("A");
+        ShortestPath<String> spDirected = directed.dijkstraSP("A");
 
         List<String> pathE = spDirected.getPathTo("E");
         assertEquals(Arrays.asList("A", "B", "E"), pathE);
@@ -157,9 +156,9 @@ class AdjListGraphTest {
 
     @Test
     @DisplayName("Should compute the shortest path undirected from a source vertex")
-    void testDijkstraShortestPathUndirected() {
+    void testDijkstraSPUndirected() {
         edgesUndirected();
-        ShortestPath<String> spUndirected = undirected.dijkstra("A");
+        ShortestPath<String> spUndirected = undirected.dijkstraSP("A");
 
         List<String> pathC = spUndirected.getPathTo("C");
         assertEquals(Arrays.asList("A", "C"), pathC);
@@ -266,5 +265,67 @@ class AdjListGraphTest {
         List<String> dfsTopo = undirected.topologicalSortDfs();
         IO.println("Topological order for undirected graph: " + dfsTopo);
         assert dfsTopo.isEmpty() : "DFS returns empty list for undirected graph";
+    }
+
+    @Test
+    @DisplayName("Both Kruskal and Prim method should return a subgraph connecting all vertices w/ minimum weight")
+    void testMinimumSpanningTree() {
+        // Rule #1: Only undirected graph
+        directed.addEdge("A", "B", 1.0);
+        directed.addEdge("B", "C", 1.0);
+
+        assertTrue(directed.kruskalMST().getEdges().isEmpty(), "Kruskal returns empty list for directed graph");
+        assertTrue(directed.primMST().getEdges().isEmpty(), "Prim returns empty list for directed graph");
+
+        // Setup Undirected Graph
+        undirected.addEdge("A", "B", 22.4);
+        undirected.addEdge("C", "A", 25.0);
+        undirected.addEdge("B", "C", 18.35);
+        undirected.addEdge("D", "C", 13.6);
+
+        Set<String> expectedVertices = Set.of("A", "B", "C", "D");
+        int numVertices = expectedVertices.size();
+
+        MinimumSpanningTree<String> kruskalMst = undirected.kruskalMST();
+        MinimumSpanningTree<String> primMst = undirected.primMST();
+
+        // Rule #2: Edges = V - 1
+        assertEquals(numVertices - 1, kruskalMst.getEdges().size(), "Kruskal edges count should be V - 1");
+        assertEquals(numVertices - 1, primMst.getEdges().size(), "Prim edges count should be V - 1");
+
+        // Rule #3: Verify acyclic nature via Union-Find
+        assertAcyclicMST(kruskalMst.getEdges(), numVertices, "Kruskal");
+        assertAcyclicMST(primMst.getEdges(), numVertices, "Prim");
+
+        // Rule #4: Every vertex can be reached (Collect unique vertices into a Set)
+        Set<String> kruskalVisited = new HashSet<>();
+        for (Edge e : kruskalMst.getEdges()) {
+            kruskalVisited.add(undirected.getVertex(e.getSourceId()));
+            kruskalVisited.add(undirected.getVertex(e.getTargetId()));
+        }
+
+        Set<String> primVisited = new HashSet<>();
+        for (Edge e : primMst.getEdges()) {
+            primVisited.add(undirected.getVertex(e.getSourceId()));
+            primVisited.add(undirected.getVertex(e.getTargetId()));
+        }
+
+        assertEquals(expectedVertices, kruskalVisited, "Kruskal should connect all vertices");
+        assertEquals(expectedVertices, primVisited, "Prim should connect all vertices");
+
+        // Total weight verification
+        double expectedTotalWeight = 13.6 + 18.35 + 22.4; // 54.35
+        assertEquals(expectedTotalWeight, kruskalMst.getTotalWeight(), 0.001, "Kruskal total weight");
+        assertEquals(expectedTotalWeight, primMst.getTotalWeight(), 0.001, "Prim total weight");
+    }
+
+    private void assertAcyclicMST(List<Edge> edges, int numVertices, String algorithm) {
+        DisjointSet dsu = new DisjointSet(numVertices);
+        for (Edge edge : edges) {
+            int u = edge.getSourceId();
+            int v = edge.getTargetId();
+            assertFalse(dsu.connected(u, v), algorithm + " output contains a cycle!");
+            dsu.union(u, v);
+        }
     }
 }

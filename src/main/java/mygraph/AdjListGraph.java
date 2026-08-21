@@ -21,6 +21,10 @@ public class AdjListGraph<T> {
         this.adjList = new ArrayList<>();
     }
 
+    public T getVertex(int id) {
+        return idToVertex.get(id);
+    }
+
     public int addVertex(T vertex) {
         if (vertexToId.containsKey(vertex)) {
             return vertexToId.get(vertex);
@@ -42,10 +46,10 @@ public class AdjListGraph<T> {
         int uId = addVertex(u);
         int vId = addVertex(v);
 
-        adjList.get(uId).add(new Edge(vId, weight));
+        adjList.get(uId).add(new Edge(uId, vId, weight));
 
         if (!isDirected) {
-            adjList.get(vId).add(new Edge(uId, weight));
+            adjList.get(vId).add(new Edge(vId, uId, weight));
         }
     }
 
@@ -214,7 +218,7 @@ public class AdjListGraph<T> {
     /*
      * Single Source Shortest Path: computes the shortest path to every reachable vertex from a start vertex
      */
-    public ShortestPath<T> dijkstra(T startVertex) {
+    public ShortestPath<T> dijkstraSP(T startVertex) {
         int startId = vertexToId.getOrDefault(startVertex, -1);
         if (startId < 0 || startId >= idToVertex.size()) {
             return null;
@@ -390,11 +394,36 @@ public class AdjListGraph<T> {
             }
         }
 
-        // 4. Graph is cyclic if result size is not equal to vertices
+        // 4. Graph is cyclic if result is not equal to the number of vertices
         if (result.size() != n) {
             return Collections.emptyList();
         }
 
         return result;
+    }
+
+    /*
+     *  Minimum Spanning Tree: A subgraph that connect all vertices w/ minimum total edge weight
+     *
+     *  Rules:
+     *  1. Apply only to undirected graph
+     *  2. "Edges = Vertices - 1", the number of edges must be exactly one less than vertices
+     *  3. Tree is acyclic (no loop)
+     *  4. Every vertex is reachable using MST edges
+     */
+    public MinimumSpanningTree<T> kruskalMST() {
+        if (isDirected) {
+            return new MinimumSpanningTree<>(0, Collections.emptyList());
+        }
+
+        return AdjListUtil.kruskalMST(adjList, idToVertex.size());
+    }
+
+    public MinimumSpanningTree<T> primMST() {
+        if (isDirected) {
+            return new MinimumSpanningTree<>(0, Collections.emptyList());
+        }
+
+        return AdjListUtil.primMST(adjList, idToVertex.size());
     }
 }
