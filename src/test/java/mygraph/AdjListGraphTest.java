@@ -283,6 +283,7 @@ class AdjListGraphTest {
         undirected.addEdge("B", "C", 18.35);
         undirected.addEdge("D", "C", 13.6);
 
+        // Using set since vertices order differs by either method
         Set<String> expectedVertices = Set.of("A", "B", "C", "D");
         int numVertices = expectedVertices.size();
 
@@ -324,8 +325,29 @@ class AdjListGraphTest {
         for (Edge edge : edges) {
             int u = edge.getSourceId();
             int v = edge.getTargetId();
+
             assertFalse(dsu.connected(u, v), algorithm + " output contains a cycle!");
             dsu.union(u, v);
         }
+    }
+
+    @Test
+    @DisplayName("Both Prim and Kruskal should return minimum spanning forest for graphs with disconnected components")
+    void testMinimumSpanningForest() {
+        undirected.addEdge("A", "B", 12);
+        undirected.addEdge("C", "A", 9);
+        undirected.addEdge("D", "E", 16);
+
+        List<MinimumSpanningTree<String>> kruskalMsf = undirected.kruskalMSF();
+        List<MinimumSpanningTree<String>> primMsf = undirected.primMSF();
+
+        assertEquals(2, kruskalMsf.size(), "Kruskal returns 2 components");
+        assertEquals(2, primMsf.size(), "Prim returns 2 components");
+
+        assertEquals(21, kruskalMsf.getFirst().getTotalWeight());
+        assertEquals(16, kruskalMsf.getLast().getTotalWeight());
+
+        assertEquals(21, primMsf.getFirst().getTotalWeight());
+        assertEquals(16, primMsf.getLast().getTotalWeight());
     }
 }
