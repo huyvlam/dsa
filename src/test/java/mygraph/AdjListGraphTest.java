@@ -191,7 +191,7 @@ class AdjListGraphTest {
         directed.addEdge("B", "E", 1.0);
 
         // BFS
-        List<String> bfsTopo = directed.topologicalSortBfs();
+        List<String> bfsTopo = directed.kahnTopologicalSort();
         IO.println("BFS topological order for standard DAG: " + bfsTopo);
 
         assertBefore(bfsTopo, "A", "B");
@@ -200,7 +200,7 @@ class AdjListGraphTest {
         assertBefore(bfsTopo, "B", "E");
 
         // DFS
-        List<String> dfsTopo = directed.topologicalSortDfs();
+        List<String> dfsTopo = directed.dfsTopologicalSort();
         IO.println("DFS topological order for standard DAG: " + dfsTopo);
 
         assertBefore(dfsTopo, "A", "B");
@@ -219,14 +219,14 @@ class AdjListGraphTest {
         directed.addEdge("C", "D", 1.0);
 
         // BFS
-        List<String> bfsTopo = directed.topologicalSortBfs();
+        List<String> bfsTopo = directed.kahnTopologicalSort();
         IO.println("BFS topological order for disconnected DAG: " + bfsTopo);
 
         assertBefore(bfsTopo, "A", "B");
         assertBefore(bfsTopo, "C", "D");
 
         // DFS
-        List<String> dfsTopo = directed.topologicalSortDfs();
+        List<String> dfsTopo = directed.dfsTopologicalSort();
         IO.println("DFS topological order for disconnected DAG: " + dfsTopo);
 
         assertBefore(dfsTopo, "A", "B");
@@ -241,12 +241,12 @@ class AdjListGraphTest {
         directed.addEdge("B", "C", 1.0);
 
         // BFS
-        List<String> bfsTopo = directed.topologicalSortBfs();
+        List<String> bfsTopo = directed.kahnTopologicalSort();
         IO.println("BFS topological order for cyclic graph: " + bfsTopo);
         assert bfsTopo.isEmpty() : "BFS returns empty list for cyclic graph";
 
         // DFS
-        List<String> dfsTopo = directed.topologicalSortDfs();
+        List<String> dfsTopo = directed.dfsTopologicalSort();
         IO.println("DFS topological order for cyclic graph: " + dfsTopo);
         assert dfsTopo.isEmpty() : "DFS returns empty list for cyclic graph";
     }
@@ -257,12 +257,12 @@ class AdjListGraphTest {
         undirected.addEdge("A", "B", 1.0);
 
         // BFS
-        List<String> bfsTopo = undirected.topologicalSortBfs();
+        List<String> bfsTopo = undirected.kahnTopologicalSort();
         IO.println("BFS topological order for undirected graph: " + bfsTopo);
         assert bfsTopo.isEmpty() : "BFS returns empty list for undirected graph";
 
         // DFS
-        List<String> dfsTopo = undirected.topologicalSortDfs();
+        List<String> dfsTopo = undirected.dfsTopologicalSort();
         IO.println("Topological order for undirected graph: " + dfsTopo);
         assert dfsTopo.isEmpty() : "DFS returns empty list for undirected graph";
     }

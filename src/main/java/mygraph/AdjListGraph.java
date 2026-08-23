@@ -141,7 +141,7 @@ public class AdjListGraph<T> {
         for (int i = 0; i < n; i++) {
             if (state[i] == 0) {
                 // If path is cyclic, we stop and return true immediately
-                if (cycleDirectedDfs(i, state)) {
+                if (hasCycleDirected(i, state)) {
                     return true;
                 }
             }
@@ -150,7 +150,10 @@ public class AdjListGraph<T> {
         return false;
     }
 
-    private boolean cycleDirectedDfs(int id, int[] state) {
+    /*
+     *  Check cycle in directed graph using DFS
+     */
+    private boolean hasCycleDirected(int id, int[] state) {
         // Set the current vertex to VISITING state
         state[id] = 1;
 
@@ -161,7 +164,7 @@ public class AdjListGraph<T> {
             // If neighbor state is UNVISITED, we continue to traverse down the path
             if (state[neighborId] == 0) {
                 // If a cycle is detected in the path, stop and return true immediately
-                if (cycleDirectedDfs(neighborId, state)) {
+                if (hasCycleDirected(neighborId, state)) {
                     return true;
                 }
 
@@ -184,7 +187,7 @@ public class AdjListGraph<T> {
         for (int i = 0; i < n; i++) {
             if (!visited[i]) {
                 // If the path is cyclic, we immediately stop and return true
-                if (cycleUndirectedDfs(i, -1, visited)) {
+                if (hasCycleUndirected(i, -1, visited)) {
                     return true;
                 }
             }
@@ -193,7 +196,10 @@ public class AdjListGraph<T> {
         return false;
     }
 
-    private boolean cycleUndirectedDfs(int currentId, int parentId, boolean[] visited) {
+    /*
+     *  Check cycle in undirected graph using DFS
+     */
+    private boolean hasCycleUndirected(int currentId, int parentId, boolean[] visited) {
         visited[currentId] = true; // mark the current vertex as visited
 
         // Loop thru all neighbors and check
@@ -203,7 +209,7 @@ public class AdjListGraph<T> {
             // Neighboring vertex is unvisited, we continue to traverse the path
             if (!visited[neighborId]) {
                 // A cycle is detected in the path, we stop and return true immediately
-                if (cycleUndirectedDfs(neighborId, currentId, visited)) {
+                if (hasCycleUndirected(neighborId, currentId, visited)) {
                     return true;
                 }
             } else {
@@ -218,7 +224,7 @@ public class AdjListGraph<T> {
     }
 
     /*
-     * Single Source Shortest Path: computes the shortest path to every reachable vertex from a start vertex
+     * Dijkstra's Shortest Path to every reachable vertex from a single source vertex
      */
     public ShortestPath<T> dijkstraSP(T startVertex) {
         int startId = vertexToId.getOrDefault(startVertex, -1);
@@ -273,10 +279,10 @@ public class AdjListGraph<T> {
         }
 
         // Convert the dist[], parent[] to ShortestPath object
-        return formatDijkstra(dist, parent);
+        return formatDijkstraResult(dist, parent);
     }
 
-    private ShortestPath<T> formatDijkstra(double[] dist, int[] parent) {
+    private ShortestPath<T> formatDijkstraResult(double[] dist, int[] parent) {
         Map<T, Double> distances = new HashMap<>();
         Map<T, T> prevNodes = new HashMap<>();
 
@@ -294,14 +300,14 @@ public class AdjListGraph<T> {
 
 
     /*
-     * Linear ordering of vertices in a directed graph
+     * DFS Topological Sort: Linear ordering of vertices in directed graph
      *
      * Rules:
      *  1. Graph has no loop nor cycle
      *  2. Graph can have more than one topo sort
      *  3. A vertex appears in the sequence only after all its dependencies did
      */
-    public List<T> topologicalSortDfs() {
+    public List<T> dfsTopologicalSort() {
         if (!isDirected || hasCycle()) {
             return Collections.emptyList();
         }
@@ -313,7 +319,7 @@ public class AdjListGraph<T> {
         // Loop thru all vertices to check for isolated/disconnected components
         for (int i = 0; i < n; i++) {
             if (!visited[i]) {
-                topoPostorder(i, visited, stack);
+                dfsTopologicalSort(i, visited, stack);
             }
         }
 
@@ -327,7 +333,10 @@ public class AdjListGraph<T> {
         return result;
     }
 
-    private void topoPostorder(int curId, boolean[] visited, MyStack<Integer> stack) {
+    /*
+     *  Topological Sort using Postorder DFS
+     */
+    private void dfsTopologicalSort(int curId, boolean[] visited, MyStack<Integer> stack) {
         visited[curId] = true; // Mark the vertex as visited
 
         // Loop thru all neighbors
@@ -336,7 +345,7 @@ public class AdjListGraph<T> {
 
             // Recursively traverse each unvisited neighbor
             if (!visited[neighborId]) {
-                topoPostorder(neighborId, visited, stack);
+                dfsTopologicalSort(neighborId, visited, stack);
             }
         }
 
@@ -345,13 +354,13 @@ public class AdjListGraph<T> {
     }
 
     /*
-     * Kahn's algorithm
+     * Kahn's Topological Sort using BFS
      *
      * Rules:
      *  1. Count incoming edges (in-degree) for each vertex.
      *  2. Immediately process vertex with an in-degree of 0 (no dependencies).
      */
-    public List<T> topologicalSortBfs() {
+    public List<T> kahnTopologicalSort() {
         if (!isDirected) {
             return Collections.emptyList();
         }
@@ -405,7 +414,7 @@ public class AdjListGraph<T> {
     }
 
     /*
-     *  Kruskal's Minimum Spanning Tree
+     *  Kruskal's MST count edges
      *
      *  MST Rules:
      *  1. Only undirected and fully connected graph
@@ -500,7 +509,7 @@ public class AdjListGraph<T> {
     }
 
     /*
-     *  Prim's Minimum Spanning Tree
+     *  Prim's MST count vertices/nodes
      *
      *  MST Rules:
      *  1. Only undirected and fully connected graph
