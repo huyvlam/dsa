@@ -258,19 +258,26 @@ public class AdjListGraph<T> {
     }
 
     /*
-     * Dijkstra's DFS Shortest Path to every reachable vertex from a single source origin
+     *  Dijkstra's DFS Shortest Path from a single source
+     *
+     *  startVertex:    the search starts here
+     *  endVertex:      (optional) if provided, the search stops here
+     *  @return:        1. paths of all reachable vertices if 2nd arg not provided
+     *                  2. path to end vertex if 2nd arg provided
      */
     public ShortestPath<T> dijkstraShortestPath(T startVertex, T endVertex) {
         int n = idToVertex.size();
 
+        // Start traversal at this vertex
         int startId = vertexToId.getOrDefault(startVertex, -1);
         if (startId < 0 || startId >= n) {
             return null;
         }
 
+        // End vertex stop the search as soon as it is found
         int endId = (endVertex != null) ? vertexToId.getOrDefault(endVertex, -1) : -1;
 
-        // Track the shortest distance from the source to every other vertex
+        // Track the shortest distance from the start to every other vertex
         double[] distances = new double[n];
         Arrays.fill(distances, Double.POSITIVE_INFINITY);
 
@@ -281,20 +288,20 @@ public class AdjListGraph<T> {
         // Set the start vertex distance to 0
         distances[startId] = 0;
 
-        // MinHeap store temporary edges (pairs of vertex and smallest computed distance)
+        // MinHeap store hop edges (outgoing vertex and smallest computed distance)
         PriorityQueue<DijkstraSPNode> minPQ = new PriorityQueue<>();
 
         // We initialize min-heap w/ the start vertex and a distance of 0
-        minPQ.offer(new DijkstraSPNode(startId, distances[startId]));
+        minPQ.offer(new DijkstraSPNode(startId, 0));
 
-        // Min-heap maintains order for (id, distance) pairs
+        // Min-heap maintains hop edges order by distance
         while (!minPQ.isEmpty()) {
-            // Process the pair w/ smallest distance first
+            // Process the hop edge w/ smallest distance first
             DijkstraSPNode cur = minPQ.poll();
             int u = cur.id; // incoming vertex
             double d = cur.distance; // distance
 
-            // Early exit if end vertex is specified
+            // Early exit if end vertex is found
             if (endId != -1 && u == endId) {
                 break;
             }
@@ -312,9 +319,9 @@ public class AdjListGraph<T> {
                 if (distances[u] + weight < distances[v]) {
                     // We update outgoing distance with the new sum
                     distances[v] = distances[u] + weight;
-                    // We set the parent of outgoing vertex (v) to current vertex (u)
+                    // We set the parent of outgoing vertex (v) to incoming vertex (u)
                     parent[v] = u;
-                    // We add the pair of outgoing vertex and its new distance pair to min-heap
+                    // We add the new data to min-heap
                     minPQ.offer(new DijkstraSPNode(v, distances[v]));
                 }
             }
@@ -326,31 +333,38 @@ public class AdjListGraph<T> {
 
     private ShortestPath<T> formatShortestPathResult(double[] dist, int[] parent) {
         Map<T, Double> distances = new HashMap<>();
-        Map<T, T> prevNodes = new HashMap<>();
+        Map<T, T> parentNodes = new HashMap<>();
 
         for (int i = 0; i < parent.length; i++) {
             distances.put(idToVertex.get(i), dist[i]);
 
             int parentId = parent[i];
             if (parentId != -1) {
-                prevNodes.put(idToVertex.get(i), idToVertex.get(parentId));
+                parentNodes.put(idToVertex.get(i), idToVertex.get(parentId));
             }
         }
 
-        return new ShortestPath<>(distances, prevNodes);
+        return new ShortestPath<>(distances, parentNodes);
     }
 
     /*
      *  BFS Shortest Path for unweighted graph to every reachable vertex from single source
+     *
+     *  startVertex:    the search starts here
+     *  endVertex:      (optional) if provided, the search stops here
+     *  @return:        1. paths of all reachable vertices if 2nd arg not provided
+     *                  2. path to end vertex if 2nd arg provided
      */
     public ShortestPath<T> bfsShortestPath(T startVertex, T endVertex) {
         int n = idToVertex.size();
 
+        // We start traversal at this start vertex
         int startId = vertexToId.getOrDefault(startVertex, -1);
         if (startId < 0 || startId >= n) {
             return null;
         }
 
+        // We stop traversing when this end vertex is reached
         int endId = (endVertex != null) ? vertexToId.getOrDefault(endVertex, -1) : -1;
 
         // Track visited vertices
@@ -359,33 +373,36 @@ public class AdjListGraph<T> {
         // Track edge hop distances
         double[] dist = new double[n];
         Arrays.fill(dist, Double.POSITIVE_INFINITY);
-        dist[startId] = 0;
 
-        // Track where each vertex came from
+        // Track where each vertex comes from
         int[] parent = new int[n];
         Arrays.fill(parent, -1);
 
+        // Queue processes vertices in the order they were pushed
         CircularArrayQueue<Integer> queue = new CircularArrayQueue<>(n);
 
-        visited[startId] = true;
-        queue.offer(startId);
+        dist[startId] = 0; // Set distance of start vertex to 0
+        visited[startId] = true; // Mark start vertex as visited
+        queue.offer(startId); // Push start vertex into queue and begin processing
 
         while (!queue.isEmpty()) {
             int u = queue.poll();
 
-            // Early exit if end vertex is specified
+            // Early exit if end vertex is reached
             if (endId != -1 && u == endId) {
                 break;
             }
 
+            // Loop thru all neighbors and process each
             for (Edge edge : adjList.get(u)) {
                 int v = edge.getTargetId();
 
+                // If neighbor is not yet visited, we proceed
                 if (!visited[v]) {
-                    visited[v] = true;
-                    parent[v] = u;
-                    dist[v] = dist[u] + 1;
-                    queue.offer(v);
+                    visited[v] = true; // Mark neighbor as visited
+                    parent[v] = u; // Update where this neighbor comes from
+                    dist[v] = dist[u] + 1; // Distance is optional for unweighted graph (but we keep it consistent)
+                    queue.offer(v); // Push the neighbor into queue to precess
                 }
             }
         }
