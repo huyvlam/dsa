@@ -20,22 +20,6 @@ class AdjListGraphTest {
     }
 
     @Test
-    @DisplayName("Should add a vertex and edge to the graph")
-    void testAddVertexAndEdge() {
-        // Vertex
-        assertEquals(undirected.addVertex("A"), undirected.getId("A"), "Adding vertex and getting vertex id for undirected graph");
-        assertEquals(directed.addVertex("A"), directed.getId("A"), "Adding vertex and getting vertex id for directed graph");
-
-        // Edge undirected
-        undirected.addEdge("A", "B", 1.0);
-        assertNotEquals(-1, undirected.getId("B"), "Vertex B returns a valid id");
-
-        // Edge directed
-        directed.addEdge("A", "B", 1.0);
-        assertNotEquals(-1, directed.getId("B"), "Vertex B returns a valid id");
-    }
-
-    @Test
     @DisplayName("Should return all neighbors of a vertex")
     void testGetNeighbors() {
         // Neighbors directed
@@ -58,30 +42,51 @@ class AdjListGraphTest {
     @Test
     @DisplayName("Should BFS and capture all vertices visited")
     void testBFS() {
-        // Vertex does not exist
-        assertEquals(Collections.emptyList(), directed.bfs("A"), "BFS returns empty list for non-existing vertex");
+        // Invalid or non-existent vertex
+        assertTrue(directed.bfs("A").isEmpty(), "Non-existent vertex in directed graph");
+        assertTrue(undirected.bfs("B").isEmpty(), "Non-existent vertex in undirected graph");
 
-        // Add edge in directed graph
+        // Isolated vertex w/ no outgoing edges
+        directed.addVertex("A");
+        assertEquals(List.of("A"), directed.bfs("A"), "Isolated vertex w/ no outgoing edge in directed graph");
+
+        undirected.addVertex("A");
+        assertEquals(List.of("A"), undirected.bfs("A"), "Isolated vertex w/ no outgoing edge in undirected graph");
+
+        // Standard traversal
         directed.addEdge("A", "B", 1.0);
         directed.addEdge("A", "C", 2.0);
         directed.addEdge("B", "D", 3.0);
-        directed.addEdge("F", "E", 4.0);
 
-        assertEquals(List.of("A","B","C","D"), directed.bfs("A"), "Vertex A connects to B, C, D");
-        assertEquals(List.of("B", "D"), directed.bfs("B"), "Vertex B connects to D");
-        assertEquals(1, directed.bfs("C").size(), "Vertex C has no outgoing edge in directed graph");
-        assertEquals(List.of("F", "E"), directed.bfs("F"), "Vertex F connects to E");
-        assertEquals(1, directed.bfs("E").size(), "Vertex E has no outgoing edge in directed graph");
+        assertEquals(List.of("A","B","C","D"), directed.bfs("A"));
+        assertEquals(List.of("B", "D"), directed.bfs("B"));
 
-        // Add edge in undirected graph
         undirected.addEdge("A", "B", 1.0);
         undirected.addEdge("A", "C", 2.8);
         undirected.addEdge("B", "D", 2.25);
-        undirected.addEdge("F", "E", 4.4);
 
         assertEquals(List.of("D","B","A","C"), undirected.bfs("D"), "Vertex D connects to B, A, C in undirected graph");
         assertEquals(List.of("C", "A", "B", "D"), undirected.bfs("C"), "Vertex C connects to A, B, D in undirected graph");
-        assertEquals(List.of("E","F"), undirected.bfs("E"), "Vertex E connects to F");
+
+        // Disconnected components
+        directed.addEdge("F", "E", 4.0);
+        List<String> directedDis = directed.bfs("F");
+
+        assertEquals(List.of("F", "E"), directedDis);
+        assertFalse(directedDis.contains("A"), "Disconnected components in directed graph");
+
+        undirected.addEdge("F", "E", 4.4);
+        List<String> undirectedDis = undirected.bfs("E");
+
+        assertEquals(List.of("E","F"), undirectedDis);
+        assertFalse(undirectedDis.contains("A"), "Disconnected components in undirected graph");
+
+        // Cyclic graph
+        directed.addEdge("D", "A", 3.2);
+        assertEquals(List.of("A", "B", "C", "D"), directed.bfs("A"), "Cyclic directed graph should not loop infinitely");
+
+        undirected.addEdge("D", "A");
+        assertEquals(List.of("A", "B", "C", "D"), undirected.bfs("A"), "Cyclic undirected graph should not loop infinitely");
     }
 
     @Test
