@@ -23,10 +23,6 @@ public class AdjListGraph<T> {
         this.adjList = new ArrayList<>();
     }
 
-    public T getVertex(int id) {
-        return idToVertex.get(id);
-    }
-
     public int addVertex(T vertex) {
         if (vertexToId.containsKey(vertex)) {
             return vertexToId.get(vertex);
@@ -41,7 +37,7 @@ public class AdjListGraph<T> {
     }
 
     public void addEdge(T u, T v) {
-        addEdge(u, v, 1.0);
+        addEdge(u, v, 1);
     }
 
     public void addEdge(T u, T v, double weight) {
@@ -59,6 +55,10 @@ public class AdjListGraph<T> {
         return vertexToId.getOrDefault(vertex, -1);
     }
 
+    public T getVertex(int id) {
+        return idToVertex.get(id);
+    }
+
     public List<Edge> getNeighbors(int id) {
         if (id < 0 || id >= adjList.size()) {
             return Collections.emptyList();
@@ -66,6 +66,9 @@ public class AdjListGraph<T> {
         return adjList.get(id);
     }
 
+    /*
+     *  Breadth First Search visit all connected vertices from a starting point
+     */
     public List<T> bfs(T vertex) {
         int startId = getId(vertex);
         if (startId < 0 || startId >= adjList.size()) {
@@ -73,8 +76,9 @@ public class AdjListGraph<T> {
         }
 
         List<T> result = new ArrayList<>();
-        boolean[] visited = new boolean[idToVertex.size()];
-        CircularArrayQueue<Integer> queue = new CircularArrayQueue<>(adjList.size());
+        int n = idToVertex.size();
+        boolean[] visited = new boolean[n];
+        CircularArrayQueue<Integer> queue = new CircularArrayQueue<>(n);
 
         queue.offer(startId);
         visited[startId] = true;
@@ -96,6 +100,9 @@ public class AdjListGraph<T> {
         return result;
     }
 
+    /*
+     *  Depth First Search visit all connected vertices from a starting point
+     */
     public List<T> dfs(T vertex) {
         int startId = getId(vertex);
         if (startId < 0 || startId >= adjList.size()) {
@@ -110,6 +117,9 @@ public class AdjListGraph<T> {
         return result;
     }
 
+    /*
+     *  DFS using Preorder
+     */
     private void dfsPreorder(int id, boolean[] visited, List<T> result) {
         visited[id] = true;
         result.add(idToVertex.get(id));
@@ -126,19 +136,22 @@ public class AdjListGraph<T> {
     public boolean hasCycle() {
         if (isDirected) {
             return hasCycleDirected();
-        } else {
-            return hasCycleUndirected();
         }
+        return hasCycleUndirected();
     }
 
+    /*
+     *  Directed Cyclic Graph check for loops in a directed graph
+     */
     private boolean hasCycleDirected() {
         int n = idToVertex.size();
 
         // States: 0 = UNVISITED, 1 = VISITING, 2 = VISITED
         int[] state = new int[n];
 
-        // Loop thru every unvisited vertex and dfs traverse down its path
+        // Loop thru every unvisited vertex and dfs down its path
         for (int i = 0; i < n; i++) {
+            // If vertex is UNVISITED, we proceed checking
             if (state[i] == 0) {
                 // If path is cyclic, we stop and return true immediately
                 if (hasCycleDirected(i, state)) {
@@ -146,12 +159,11 @@ public class AdjListGraph<T> {
                 }
             }
         }
-
         return false;
     }
 
     /*
-     *  Check cycle in directed graph using DFS
+     *  Directed cyclic graph using DFS
      */
     private boolean hasCycleDirected(int id, int[] state) {
         // Set the current vertex to VISITING state
@@ -161,16 +173,18 @@ public class AdjListGraph<T> {
         for (Edge edge : adjList.get(id)) {
             int neighborId = edge.getTargetId();
 
-            // If neighbor state is UNVISITED, we continue to traverse down the path
+            // If neighbor is UNVISITED, we continue traversing the depth
             if (state[neighborId] == 0) {
-                // If a cycle is detected in the path, stop and return true immediately
+                // If a cycle is detected, stop and return true immediately
                 if (hasCycleDirected(neighborId, state)) {
                     return true;
                 }
 
-            // If neighbor state is VISITING, we found a cycle
+            // If vertex is in VISITING state, yet we encounter it again
+            // Then the path is looping
             } else if (state[neighborId] == 1) {
-                return true; // Return true for cyclic path
+                // We return true for cyclic path
+                return true;
             }
         }
 
@@ -179,43 +193,48 @@ public class AdjListGraph<T> {
         return false;
     }
 
+    /*
+     *  Undirected Cyclic Graph checks for loops in undirected graph
+     */
     private boolean hasCycleUndirected() {
         int n = idToVertex.size();
         boolean[] visited = new boolean[n];
 
-        // Loop thru every unvisited vertex and dfs traverse its path
+        // Loop thru every unvisited vertex and dfs down its path
         for (int i = 0; i < n; i++) {
             if (!visited[i]) {
-                // If the path is cyclic, we immediately stop and return true
+                // If path is cyclic, we immediately stop and return true
                 if (hasCycleUndirected(i, -1, visited)) {
                     return true;
                 }
             }
         }
-
         return false;
     }
 
     /*
-     *  Check cycle in undirected graph using DFS
+     *  Undirected cyclic graph using DFS
      */
     private boolean hasCycleUndirected(int currentId, int parentId, boolean[] visited) {
-        visited[currentId] = true; // mark the current vertex as visited
+        // Mark the current vertex as visited
+        visited[currentId] = true;
 
-        // Loop thru all neighbors and check
+        // Loop thru its neighbors and check
         for (Edge edge : adjList.get(currentId)) {
             int neighborId = edge.getTargetId();
 
-            // Neighboring vertex is unvisited, we continue to traverse the path
+            // If neighbor is unvisited, we continue traversing the depth
             if (!visited[neighborId]) {
-                // A cycle is detected in the path, we stop and return true immediately
+                // If cycle is detected, we stop and return true immediately
                 if (hasCycleUndirected(neighborId, currentId, visited)) {
                     return true;
                 }
             } else {
-                // When neighboring vertex is already visited but is not the parent, we found a cycle
+                // If the vertex has been visited but is not the parent of current vertex
+                // Then the path loops around to a visited node
                 if (neighborId != parentId) {
-                    return true; // Return true for cyclic path
+                    // We return true for cyclic patch
+                    return true;
                 }
             }
         }
@@ -223,66 +242,89 @@ public class AdjListGraph<T> {
         return false;
     }
 
+    private static class DijkstraSPNode implements Comparable<DijkstraSPNode> {
+        final int id;
+        final double distance;
+
+        DijkstraSPNode(int id, double distance) {
+            this.id = id;
+            this.distance = distance;
+        }
+
+        @Override
+        public int compareTo(DijkstraSPNode other) {
+            return Double.compare(this.distance, other.distance);
+        }
+    }
+
     /*
-     * Dijkstra's Shortest Path to every reachable vertex from a single source vertex
+     * Dijkstra's DFS Shortest Path to every reachable vertex from a single source origin
      */
-    public ShortestPath<T> dijkstraSP(T startVertex) {
+    public ShortestPath<T> dijkstraShortestPath(T startVertex, T endVertex) {
+        int n = idToVertex.size();
+
         int startId = vertexToId.getOrDefault(startVertex, -1);
-        if (startId < 0 || startId >= idToVertex.size()) {
+        if (startId < 0 || startId >= n) {
             return null;
         }
 
-        int n = idToVertex.size();
+        int endId = (endVertex != null) ? vertexToId.getOrDefault(endVertex, -1) : -1;
 
-        // Track the shortest distance from the start to each vertex
-        double[] dist = new double[n];
-        Arrays.fill(dist, Double.POSITIVE_INFINITY);
+        // Track the shortest distance from the source to every other vertex
+        double[] distances = new double[n];
+        Arrays.fill(distances, Double.POSITIVE_INFINITY);
 
-        // Track the parent (incoming vertex) of each vertex along the path
+        // Track the parent (incoming vertex) of each edge along the path
         int[] parent = new int[n];
         Arrays.fill(parent, -1);
 
         // Set the start vertex distance to 0
-        dist[startId] = 0;
+        distances[startId] = 0;
 
-        // MinHeap track (id, dist) pair w/ the smallest distance
-        PriorityQueue<int[]> minPQ = new PriorityQueue<>(Comparator.comparingDouble(a -> a[1]));
+        // MinHeap store temporary edges (pairs of vertex and smallest computed distance)
+        PriorityQueue<DijkstraSPNode> minPQ = new PriorityQueue<>();
 
-        // Initialize the heap w/ the start (id, dist) pair
-        minPQ.offer(new int[]{startId, (int) dist[startId]});
+        // We initialize min-heap w/ the start vertex and a distance of 0
+        minPQ.offer(new DijkstraSPNode(startId, distances[startId]));
 
+        // Min-heap maintains order for (id, distance) pairs
         while (!minPQ.isEmpty()) {
-            // We process the pair w/ the smallest distance
-            int[] cur = minPQ.poll();
-            int u = cur[0]; // id
-            double d = cur[1]; // distance
+            // Process the pair w/ smallest distance first
+            DijkstraSPNode cur = minPQ.poll();
+            int u = cur.id; // incoming vertex
+            double d = cur.distance; // distance
 
-            // We proceed to calculation only if the previously tracked distance is greater than current
-            if (d > dist[u]) continue;
+            // Early exit if end vertex is specified
+            if (endId != -1 && u == endId) {
+                break;
+            }
 
-            // Loop thru all neighbors to calculate distance
+            // If incoming distance is bigger than previously computed distance, we skip the calculation
+            if (d > distances[u]) continue;
+
+            // Loop thru every neighbor to compute distance
             for (Edge edge : adjList.get(u)) {
-                int v = edge.getTargetId();
-                double weight = edge.getWeight();
+                int v = edge.getTargetId(); // outgoing vertex
+                double weight = edge.getWeight(); // weight
 
-                // We sum up the tracked distance of current vertex plus edge weight
-                // We compare the sum w/ the tracked distance of neighbor
-                if (dist[u] + weight < dist[v]) {
-                    // We update the tracked distance of neighbor with the sum
-                    dist[v] = dist[u] + weight;
-                    // We set the parent of neighboring vertex (v) to current vertex (u)
+                // We add the outgoing edge weight to the computed distance of incoming vertex
+                // If the new sum is less than the previously computed distance of outgoing vertex
+                if (distances[u] + weight < distances[v]) {
+                    // We update outgoing distance with the new sum
+                    distances[v] = distances[u] + weight;
+                    // We set the parent of outgoing vertex (v) to current vertex (u)
                     parent[v] = u;
-                    // We add the neighbor (id, dist) pair to min heap
-                    minPQ.offer(new int[]{v, (int) dist[v]});
+                    // We add the pair of outgoing vertex and its new distance pair to min-heap
+                    minPQ.offer(new DijkstraSPNode(v, distances[v]));
                 }
             }
         }
 
-        // Convert the dist[], parent[] to ShortestPath object
-        return formatDijkstraResult(dist, parent);
+        // Convert the final dist[], parent[] to ShortestPath for path reconstruction
+        return formatShortestPathResult(distances, parent);
     }
 
-    private ShortestPath<T> formatDijkstraResult(double[] dist, int[] parent) {
+    private ShortestPath<T> formatShortestPathResult(double[] dist, int[] parent) {
         Map<T, Double> distances = new HashMap<>();
         Map<T, T> prevNodes = new HashMap<>();
 
@@ -298,6 +340,58 @@ public class AdjListGraph<T> {
         return new ShortestPath<>(distances, prevNodes);
     }
 
+    /*
+     *  BFS Shortest Path for unweighted graph to every reachable vertex from single source
+     */
+    public ShortestPath<T> bfsShortestPath(T startVertex, T endVertex) {
+        int n = idToVertex.size();
+
+        int startId = vertexToId.getOrDefault(startVertex, -1);
+        if (startId < 0 || startId >= n) {
+            return null;
+        }
+
+        int endId = (endVertex != null) ? vertexToId.getOrDefault(endVertex, -1) : -1;
+
+        // Track visited vertices
+        boolean[] visited = new boolean[n];
+
+        // Track edge hop distances
+        double[] dist = new double[n];
+        Arrays.fill(dist, Double.POSITIVE_INFINITY);
+        dist[startId] = 0;
+
+        // Track where each vertex came from
+        int[] parent = new int[n];
+        Arrays.fill(parent, -1);
+
+        CircularArrayQueue<Integer> queue = new CircularArrayQueue<>(n);
+
+        visited[startId] = true;
+        queue.offer(startId);
+
+        while (!queue.isEmpty()) {
+            int u = queue.poll();
+
+            // Early exit if end vertex is specified
+            if (endId != -1 && u == endId) {
+                break;
+            }
+
+            for (Edge edge : adjList.get(u)) {
+                int v = edge.getTargetId();
+
+                if (!visited[v]) {
+                    visited[v] = true;
+                    parent[v] = u;
+                    dist[v] = dist[u] + 1;
+                    queue.offer(v);
+                }
+            }
+        }
+
+        return formatShortestPathResult(dist, parent);
+    }
 
     /*
      * DFS Topological Sort: Linear ordering of vertices in directed graph

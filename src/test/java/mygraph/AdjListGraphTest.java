@@ -19,158 +19,244 @@ class AdjListGraphTest {
         undirected = new AdjListGraph<>(false);
     }
 
-    private void edgesDirected() {
-        directed.addEdge("A", "B", 1.0);
-        directed.addEdge("A", "C", 2.0);
-        directed.addEdge("B", "D", 3.0);
-        directed.addEdge("B", "E", 4.0);
-    }
-
-    private void edgesUndirected() {
-        undirected.addEdge("A", "B", 1.0);
-        undirected.addEdge("A", "C", 2.8);
-        undirected.addEdge("B", "D", 2.25);
-        undirected.addEdge("B", "E", 4.4);
-    }
-
     @Test
     @DisplayName("Should add a vertex and edge to the graph")
     void testAddVertexAndEdge() {
-        assertEquals(undirected.addVertex("A"), undirected.getId("A"));
-        edgesUndirected();
-        assertNotEquals(-1, undirected.getId("B"));
+        // Vertex
+        assertEquals(undirected.addVertex("A"), undirected.getId("A"), "Adding vertex and getting vertex id for undirected graph");
+        assertEquals(directed.addVertex("A"), directed.getId("A"), "Adding vertex and getting vertex id for directed graph");
 
-        assertEquals(directed.addVertex("A"), directed.getId("A"));
-        edgesDirected();
-        assertNotEquals(-1, directed.getId("B"));
+        // Edge undirected
+        undirected.addEdge("A", "B", 1.0);
+        assertNotEquals(-1, undirected.getId("B"), "Vertex B returns a valid id");
+
+        // Edge directed
+        directed.addEdge("A", "B", 1.0);
+        assertNotEquals(-1, directed.getId("B"), "Vertex B returns a valid id");
     }
 
     @Test
     @DisplayName("Should return all neighbors of a vertex")
     void testGetNeighbors() {
-        edgesDirected();
+        // Neighbors directed
+        directed.addEdge("A", "B", 1.0);
+        directed.addEdge("A", "C", 2.0);
+
         assertEquals(2, directed.getNeighbors(directed.getId("A")).size());
-        assertEquals(2, directed.getNeighbors(directed.getId("B")).size());
-        assertEquals(0, directed.getNeighbors(directed.getId("C")).size(), "In a directed graph, C is a neighbor of A but NOT vice versa");
-        assertEquals(0, directed.getNeighbors(directed.getId("D")).size());
-        assertEquals(0, directed.getNeighbors(directed.getId("E")).size());
+        assertEquals(0, directed.getNeighbors(directed.getId("B")).size(), "B has no neighbor in directed graph");
+        assertEquals(0, directed.getNeighbors(directed.getId("C")).size(), "C has no neighbor in directed graph");
 
-        edgesUndirected();
+        // Neighbors undirected
+        undirected.addEdge("A", "B", 1.0);
+        undirected.addEdge("A", "C", 2.0);
+
         assertEquals(2, undirected.getNeighbors(undirected.getId("A")).size());
-        assertEquals(3, undirected.getNeighbors(undirected.getId("B")).size());
-        assertEquals(1, undirected.getNeighbors(undirected.getId("C")).size(), "In an undirected graph, C is a neighbor of A and vice versa");
-        assertEquals(1, undirected.getNeighbors(undirected.getId("D")).size());
-        assertEquals(1, undirected.getNeighbors(undirected.getId("E")).size());
+        assertEquals(1, undirected.getNeighbors(undirected.getId("B")).size());
+        assertEquals(1, undirected.getNeighbors(undirected.getId("C")).size());
     }
 
     @Test
-    @DisplayName("Should traverse in BFS and return all vertices found")
-    void testBfs() {
-        edgesDirected();
-        assertEquals(Arrays.asList("A","B","C","D","E"), directed.bfs("A"));
+    @DisplayName("Should BFS and capture all vertices visited")
+    void testBFS() {
+        // Vertex does not exist
+        assertEquals(Collections.emptyList(), directed.bfs("A"), "BFS returns empty list for non-existing vertex");
 
-        edgesUndirected();
-        assertEquals(Arrays.asList("A","B","C","D","E"), undirected.bfs("A"));
+        // Add edge in directed graph
+        directed.addEdge("A", "B", 1.0);
+        directed.addEdge("A", "C", 2.0);
+        directed.addEdge("B", "D", 3.0);
+        directed.addEdge("F", "E", 4.0);
+
+        assertEquals(List.of("A","B","C","D"), directed.bfs("A"), "Vertex A connects to B, C, D");
+        assertEquals(List.of("B", "D"), directed.bfs("B"), "Vertex B connects to D");
+        assertEquals(1, directed.bfs("C").size(), "Vertex C has no outgoing edge in directed graph");
+        assertEquals(List.of("F", "E"), directed.bfs("F"), "Vertex F connects to E");
+        assertEquals(1, directed.bfs("E").size(), "Vertex E has no outgoing edge in directed graph");
+
+        // Add edge in undirected graph
+        undirected.addEdge("A", "B", 1.0);
+        undirected.addEdge("A", "C", 2.8);
+        undirected.addEdge("B", "D", 2.25);
+        undirected.addEdge("F", "E", 4.4);
+
+        assertEquals(List.of("D","B","A","C"), undirected.bfs("D"), "Vertex D connects to B, A, C in undirected graph");
+        assertEquals(List.of("C", "A", "B", "D"), undirected.bfs("C"), "Vertex C connects to A, B, D in undirected graph");
+        assertEquals(List.of("E","F"), undirected.bfs("E"), "Vertex E connects to F");
     }
 
     @Test
-    @DisplayName("Should traverse in DFS and return all vertices found")
-    void testDfs() {
-        edgesDirected();
-        assertEquals(Arrays.asList("A","B","D","E","C"), directed.dfs("A"));
+    @DisplayName("Should DFS and capture all vertices visited")
+    void testDFS() {
+        // Vertex does not exist
+        assertEquals(Collections.emptyList(), directed.dfs("A"), "DFS returns empty list for non-existing vertex");
 
-        edgesUndirected();
-        assertEquals(Arrays.asList("A","B","D","E","C"), undirected.dfs("A"));
+        // Directed graph
+        directed.addEdge("A", "B", 1.0);
+        directed.addEdge("A", "C", 2.0);
+        directed.addEdge("B", "D", 3.0);
+        directed.addEdge("B", "E", 4.0);
+
+        assertEquals(List.of("A","B","D","E","C"), directed.dfs("A"), "Vertex A connects to B, D, E, C");
+        assertEquals(List.of("B","D","E"), directed.dfs("B"), "Vertex B connects to D, E only");
+        assertEquals(1, directed.dfs("C").size(), "Vertex C has no outgoing edge in directed graph");
+
+        // Undirected graph
+        undirected.addEdge("A", "B", 1.0);
+        undirected.addEdge("A", "C", 2.8);
+        undirected.addEdge("B", "D", 2.25);
+        undirected.addEdge("B", "E", 4.4);
+
+        assertEquals(List.of("D", "B", "A", "C", "E"), undirected.dfs("D"));
+        assertEquals(List.of("C","A", "B", "D", "E"), undirected.dfs("C"));
     }
 
     @Test
-    @DisplayName("Should return empty list for non-existent vertex")
-    void testEdgeCases() {
-        directed.addVertex("Iso");
-        assertEquals(Collections.emptyList(), directed.bfs("Unknown"), "Non-existent vertex return empty list");
-        assertEquals(Collections.emptyList(), directed.dfs("Unknown"));
-        assertEquals(List.of("Iso"), directed.bfs("Iso"), "The list contains only one vertex w/o neighbor");
-        assertEquals(List.of("Iso"), directed.dfs("Iso"));
+    @DisplayName("Should detect cycle in a graph")
+    void testGraphCycle() {
+        // Directed cyclic graph
+        directed.addEdge("A", "B", 1.0);
+        directed.addEdge("A", "C", 2.0);
+        directed.addEdge("B", "D", 3.0);
+        directed.addEdge("B", "E", 4.0);
 
-        undirected.addVertex("Iso");
-        assertEquals(Collections.emptyList(), undirected.bfs("Unknown"), "Non-existent vertex return empty list");
-        assertEquals(Collections.emptyList(), undirected.dfs("Unknown"));
-        assertEquals(List.of("Iso"), undirected.bfs("Iso"), "The list contains only one vertex w/o neighbor");
-        assertEquals(List.of("Iso"), undirected.dfs("Iso"));
-    }
+        assertFalse(directed.hasCycle(), "No cycle here");
 
-    @Test
-    @DisplayName("Detect cycle in an undirected graph")
-    void testCycleUndirected() {
-        edgesUndirected();
-        assertFalse(undirected.hasCycle(), "A-B-D and A-C are separate islands and disconnected");
+        directed.addEdge("D", "C", 2.4);
 
-        undirected.addEdge("C", "D");
-        assertTrue(undirected.hasCycle(), "Connecting C-D forms a cycle A-B-D-C-A");
-    }
-
-    @Test
-    @DisplayName("Detect cycle in a directed graph")
-    void testCycleDirected() {
-        edgesDirected();
-        assertFalse(directed.hasCycle(), "A-B-D and A-C are separate islands and disconnected");
-
-        directed.addEdge("C", "D");
-        assertFalse(directed.hasCycle(), "Connecting C-D does not form cycle since C is not directed to A");
+        assertFalse(directed.hasCycle(), "Connecting D-C does not form cycle in directed graph");
 
         directed.addEdge("D", "A");
-        assertTrue(directed.hasCycle(), "Directing D to A forms a cycle");
-    }
 
-    private static double getTotalDistance(List<String> path, ShortestPath<String> sPath) {
-        double totalDist = 0;
-        for (String vert : path) {
-            totalDist += sPath.getDistanceTo(vert);
-        }
-        return totalDist;
+        assertTrue(directed.hasCycle(), "Connecting D-A forms a loop in the graph A-B-D-A");
+
+        // Undirected cyclic graph
+        undirected.addEdge("A", "B", 1.0);
+        undirected.addEdge("A", "C", 2.8);
+        undirected.addEdge("B", "D", 2.25);
+        undirected.addEdge("B", "E", 4.4);
+
+        assertFalse(undirected.hasCycle(), "No cycle here");
+
+        undirected.addEdge("D", "C");
+
+        assertTrue(undirected.hasCycle(), "Connecting D-C forms a loop in the graph A-B-D-C-A");
     }
 
     @Test
-    @DisplayName("Should compute the shortest path directed from a source vertex")
-    void testDijkstraSPDirected() {
-        edgesDirected();
-        ShortestPath<String> spDirected = directed.dijkstraSP("A");
+    @DisplayName("Should compute the shortest path in weighted graph from a single source vertex")
+    void testShortestPathWeighted() {
+        // Directed graph setup
+        directed.addEdge("A", "B", 1.5);
+        directed.addEdge("A", "C", 2.2);
+        directed.addEdge("B", "D", 3.6);
+        directed.addEdge("B", "E", 4.0);
 
-        List<String> pathE = spDirected.getPathTo("E");
-        assertEquals(Arrays.asList("A", "B", "E"), pathE);
-        assertEquals(6, getTotalDistance(pathE, spDirected));
+        // Directed: all reachable vertices
+        ShortestPath<String> allDirected = directed.dijkstraShortestPath("A", null);
 
-        List<String> pathD = spDirected.getPathTo("D");
-        assertEquals(Arrays.asList("A", "B", "D"), pathD);
-        assertEquals(5, getTotalDistance(pathD, spDirected));
+        List<String> path2C = allDirected.getPathTo("C");
+        assertEquals(Arrays.asList("A", "C"), path2C);
+        assertEquals(2.2, allDirected.getDistanceTo("C"));
 
-        List<String> pathC = spDirected.getPathTo("C");
-        assertEquals(Arrays.asList("A", "C"), pathC);
-        assertEquals(2, getTotalDistance(pathC, spDirected));
+        List<String> path2E = allDirected.getPathTo("E");
+        assertEquals(List.of("A", "B", "E"), path2E);
+        assertEquals(5.5, allDirected.getDistanceTo("E"));
 
-        List<String> pathA = spDirected.getPathTo("A");
-        assertEquals(List.of("A"), pathA);
-        assertEquals(0, getTotalDistance(pathA, spDirected));
+        List<String> path2A = allDirected.getPathTo("A");
+        assertEquals(List.of("A"), path2A, "Path from A to A has one vertex");
+        assertEquals(0, allDirected.getDistanceTo("A"));
+
+        // Directed: early exit w/ target vertex
+        ShortestPath<String> earlyDirected = directed.dijkstraShortestPath("A", "B");
+
+        List<String> early2B = earlyDirected.getPathTo("B");
+        assertEquals(List.of("A", "B"), early2B);
+        assertEquals(1.5, earlyDirected.getDistanceTo("B"));
+
+        List<String> early2D = earlyDirected.getPathTo("D");
+        assertEquals(0, early2D.size(), "Dijkstra exit before visiting D");
+
+        // Directed: vertex with no neighbor
+        ShortestPath<String> noNeighbor = directed.dijkstraShortestPath("C", null);
+
+        List<String> noNeighbor2C = noNeighbor.getPathTo("C");
+        assertEquals(List.of("C"), noNeighbor2C, "C is the only reachable vertex in this shortest path");
+        assertEquals(0, noNeighbor.getDistanceTo("C"));
+
+        List<String> noNeighbor2E = noNeighbor.getPathTo("E");
+        assertEquals(0, noNeighbor2E.size(), "E cannot be reached from C");
+
+        // Undirected graph setup
+        undirected.addEdge("A", "B", 2.35);
+        undirected.addEdge("A", "C", 1.8);
+        undirected.addEdge("B", "D", 4.7);
+        undirected.addEdge("B", "E", 4.6);
+
+        // Undirected: all reachable vertices
+        ShortestPath<String> allUndirected = undirected.dijkstraShortestPath("B", null);
+
+        List<String> allUndirected2C = allUndirected.getPathTo("C");
+        assertEquals(List.of("B", "A", "C"), allUndirected2C);
+        assertEquals(4.15, allUndirected.getDistanceTo("C"), 0.001);
+
+        List<String> allUndirected2D = allUndirected.getPathTo("D");
+        assertEquals(List.of("B", "D"), allUndirected2D);
+        assertEquals(4.7, allUndirected.getDistanceTo("D"), 0.001);
+
+        // Undirected: early exit w/ end vertex
+        ShortestPath<String> earlyUndirected = undirected.dijkstraShortestPath("B", "A");
+
+        List<String> earlyUndirected2C = earlyUndirected.getPathTo("C");
+        assertEquals(0, earlyUndirected2C.size());
+
+        List<String> earlyUndirected2E = earlyUndirected.getPathTo("E");
+        assertEquals(List.of("B", "E"), earlyUndirected2E);
+        assertEquals(4.6, earlyUndirected.getDistanceTo("E"), 0.001);
     }
 
-
     @Test
-    @DisplayName("Should compute the shortest path undirected from a source vertex")
-    void testDijkstraSPUndirected() {
-        edgesUndirected();
-        ShortestPath<String> spUndirected = undirected.dijkstraSP("A");
+    @DisplayName("Should compute the shortest path in unweighted graph from a single source vertex")
+    void testShortestPathUnweighted() {
+        directed.addEdge("A", "C");
+        directed.addEdge("B", "C");
+        directed.addEdge("C", "E");
+        directed.addEdge("B", "D");
 
-        List<String> pathC = spUndirected.getPathTo("C");
-        assertEquals(Arrays.asList("A", "C"), pathC);
-        assertEquals(2.8, getTotalDistance(pathC, spUndirected));
+        // BFS all reachable vertices
+        ShortestPath<String> bfsAll = directed.bfsShortestPath("B", null);
 
-        List<String> pathD = spUndirected.getPathTo("D");
-        assertEquals(Arrays.asList("A", "B", "D"), pathD);
-        assertEquals(4.25, getTotalDistance(pathD, spUndirected));
+        List<String> bfs2E = bfsAll.getPathTo("E");
+        assertEquals(List.of("B", "C", "E"), bfs2E);
 
-        List<String> pathE = spUndirected.getPathTo("E");
-        assertEquals(Arrays.asList("A", "B", "E"), pathE);
-        assertEquals(6.4, getTotalDistance(pathE, spUndirected));
+        List<String> bfs2D = bfsAll.getPathTo("D");
+        assertEquals(List.of("B", "D"), bfs2D);
+
+        // Dijkstra all reachable vertices
+        ShortestPath<String> dspAll = directed.dijkstraShortestPath("B", null);
+
+        List<String> dsp2E = dspAll.getPathTo("E");
+        assertEquals(List.of("B", "C", "E"), dsp2E);
+
+        List<String> dsp2D = dspAll.getPathTo("D");
+        assertEquals(List.of("B", "D"), dsp2D);
+
+        // BFS early exit w/ end vertex
+        ShortestPath<String> bfsEarly = directed.bfsShortestPath("B", "C");
+
+        List<String> bfsEarly2E = bfsEarly.getPathTo("E");
+        assertEquals(0, bfsEarly2E.size());
+
+        List<String> bfsEarly2C = bfsEarly.getPathTo("C");
+        assertEquals(List.of("B", "C"), bfsEarly2C);
+
+        // Dijkstra early exit w/ end vertex
+        ShortestPath<String> dspEarly = directed.dijkstraShortestPath("B", "C");
+
+        List<String> dspEarly2E = dspEarly.getPathTo("E");
+        assertEquals(0, dspEarly2E.size());
+
+        List<String> dspEarly2C = dspEarly.getPathTo("C");
+        assertEquals(List.of("B", "C"), dspEarly2C);
     }
 
     private static <T> void assertBefore(List<T> list, T first, T second) {
