@@ -126,12 +126,12 @@ public class AdjListGraph<T> {
 
         for (Edge edge : adjList.get(id)) {
             int neighborId = edge.getTargetId();
+
             if (!visited[neighborId]) {
                 dfsPreorder(neighborId, visited, result);
             }
         }
     }
-
 
     public boolean hasCycle() {
         if (isDirected) {
@@ -154,7 +154,7 @@ public class AdjListGraph<T> {
             // If vertex is UNVISITED, we proceed checking
             if (state[i] == 0) {
                 // If path is cyclic, we stop and return true immediately
-                if (hasCycleDirected(i, state)) {
+                if (dfsCycleDirected(i, state)) {
                     return true;
                 }
             }
@@ -165,7 +165,7 @@ public class AdjListGraph<T> {
     /*
      *  Directed cyclic graph using DFS
      */
-    private boolean hasCycleDirected(int id, int[] state) {
+    private boolean dfsCycleDirected(int id, int[] state) {
         // Set the current vertex to VISITING state
         state[id] = 1;
 
@@ -176,7 +176,7 @@ public class AdjListGraph<T> {
             // If neighbor is UNVISITED, we continue traversing the depth
             if (state[neighborId] == 0) {
                 // If a cycle is detected, stop and return true immediately
-                if (hasCycleDirected(neighborId, state)) {
+                if (dfsCycleDirected(neighborId, state)) {
                     return true;
                 }
 
@@ -204,7 +204,7 @@ public class AdjListGraph<T> {
         for (int i = 0; i < n; i++) {
             if (!visited[i]) {
                 // If path is cyclic, we immediately stop and return true
-                if (hasCycleUndirected(i, -1, visited)) {
+                if (dfsCycleUndirected(i, -1, visited)) {
                     return true;
                 }
             }
@@ -215,7 +215,7 @@ public class AdjListGraph<T> {
     /*
      *  Undirected cyclic graph using DFS
      */
-    private boolean hasCycleUndirected(int currentId, int parentId, boolean[] visited) {
+    private boolean dfsCycleUndirected(int currentId, int parentId, boolean[] visited) {
         // Mark the current vertex as visited
         visited[currentId] = true;
 
@@ -226,7 +226,7 @@ public class AdjListGraph<T> {
             // If neighbor is unvisited, we continue traversing the depth
             if (!visited[neighborId]) {
                 // If cycle is detected, we stop and return true immediately
-                if (hasCycleUndirected(neighborId, currentId, visited)) {
+                if (dfsCycleUndirected(neighborId, currentId, visited)) {
                     return true;
                 }
             } else {
@@ -265,7 +265,7 @@ public class AdjListGraph<T> {
      *  @return:        1. paths of all reachable vertices if 2nd arg not provided
      *                  2. path to end vertex if 2nd arg provided
      */
-    public ShortestPath<T> dijkstraShortestPath(T startVertex, T endVertex) {
+    public ShortestPathResult<T> dijkstraShortestPath(T startVertex, T endVertex) {
         int n = idToVertex.size();
 
         // Start traversal at this vertex
@@ -331,7 +331,7 @@ public class AdjListGraph<T> {
         return formatShortestPathResult(distances, parent);
     }
 
-    private ShortestPath<T> formatShortestPathResult(double[] dist, int[] parent) {
+    private ShortestPathResult<T> formatShortestPathResult(double[] dist, int[] parent) {
         Map<T, Double> distances = new HashMap<>();
         Map<T, T> parentNodes = new HashMap<>();
 
@@ -344,7 +344,7 @@ public class AdjListGraph<T> {
             }
         }
 
-        return new ShortestPath<>(distances, parentNodes);
+        return new ShortestPathResult<>(distances, parentNodes);
     }
 
     /*
@@ -355,7 +355,7 @@ public class AdjListGraph<T> {
      *  @return:        1. paths of all reachable vertices if 2nd arg not provided
      *                  2. path to end vertex if 2nd arg provided
      */
-    public ShortestPath<T> bfsShortestPath(T startVertex, T endVertex) {
+    public ShortestPathResult<T> bfsShortestPath(T startVertex, T endVertex) {
         int n = idToVertex.size();
 
         // We start traversal at this start vertex
@@ -388,11 +388,6 @@ public class AdjListGraph<T> {
         while (!queue.isEmpty()) {
             int u = queue.poll();
 
-            // Early exit if end vertex is reached
-            if (endId != -1 && u == endId) {
-                break;
-            }
-
             // Loop thru all neighbors and process each
             for (Edge edge : adjList.get(u)) {
                 int v = edge.getTargetId();
@@ -402,6 +397,12 @@ public class AdjListGraph<T> {
                     visited[v] = true; // Mark neighbor as visited
                     parent[v] = u; // Update where this neighbor comes from
                     dist[v] = dist[u] + 1; // Distance is optional for unweighted graph (but we keep it consistent)
+
+                    // Early exit if end vertex is reached
+                    if (v == endId) {
+                        return formatShortestPathResult(dist, parent);
+                    }
+
                     queue.offer(v); // Push the neighbor into queue to precess
                 }
             }
