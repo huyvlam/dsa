@@ -5,11 +5,11 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 
-public class ShortestPath<T> {
+public class ShortestPathResult<T> {
     public final Map<T, Double> distances;
     public final Map<T, T> parentNodes;
 
-    public ShortestPath(Map<T, Double> distances, Map<T, T> parentNodes) {
+    public ShortestPathResult(Map<T, Double> distances, Map<T, T> parentNodes) {
         this.distances = distances;
         this.parentNodes = parentNodes;
     }
