@@ -190,36 +190,97 @@ class AdjListGraphTest {
         }
     }
 
-    @Test
-    @DisplayName("Should detect cycle in a graph")
-    void testGraphCycle() {
-        // Directed cyclic graph
-        directed.addEdge("A", "B", 1.0);
-        directed.addEdge("A", "C", 2.0);
-        directed.addEdge("B", "D", 3.0);
-        directed.addEdge("B", "E", 4.0);
+    @Nested
+    @DisplayName("Directed Graph Cycle")
+    class DirectedGraphCycleTest {
 
-        assertFalse(directed.hasCycle(), "No cycle here");
+        @Test
+        @DisplayName("No cycle")
+        void testNoCycle() {
+            directed.addEdge("A", "B");
+            directed.addEdge("A", "C");
+            directed.addEdge("B", "D");
+            directed.addEdge("C", "D");
 
-        directed.addEdge("D", "C", 2.4);
+            assertFalse(directed.hasCycle());
+        }
 
-        assertFalse(directed.hasCycle(), "Connecting D-C does not form cycle in directed graph");
+        @Test
+        @DisplayName("Simple cycle")
+        void testSimpleCycle() {
+            directed.addEdge("A", "B");
+            directed.addEdge("B", "C");
+            directed.addEdge("C", "A");
 
-        directed.addEdge("D", "A");
+            assertTrue(directed.hasCycle(), "Simple 3-node cycle");
+        }
 
-        assertTrue(directed.hasCycle(), "Connecting D-A forms a loop in the graph A-B-D-A");
+        @Test
+        @DisplayName("Cycle in disconnected components")
+        void testDisconnectedCycle() {
+            // Component 1
+            directed.addEdge("A", "B");
+            // Component 2
+            directed.addEdge("C", "D", 1.0);
+            directed.addEdge("D", "E", 2.0);
+            directed.addEdge("E", "C", 3.0);
 
-        // Undirected cyclic graph
-        undirected.addEdge("A", "B", 1.0);
-        undirected.addEdge("A", "C", 2.8);
-        undirected.addEdge("B", "D", 2.25);
-        undirected.addEdge("B", "E", 4.4);
+            assertTrue(directed.hasCycle(), "Graph is acyclic");
+        }
 
-        assertFalse(undirected.hasCycle(), "No cycle here");
+        @Test
+        @DisplayName("Self-loop")
+        void testSelfLoop() {
+            directed.addEdge("A", "A");
 
-        undirected.addEdge("D", "C");
+            assertTrue(directed.hasCycle());
+        }
+    }
 
-        assertTrue(undirected.hasCycle(), "Connecting D-C forms a loop in the graph A-B-D-C-A");
+    @Nested
+    @DisplayName("Undirected Graph Cycle")
+    class UndirectedGraphCycleTest {
+
+        @Test
+        @DisplayName("No cycle")
+        void testNoCycle() {
+            undirected.addEdge("A", "B");
+            undirected.addEdge("A", "C");
+
+            assertFalse(undirected.hasCycle());
+        }
+
+        @Test
+        @DisplayName("Simple cycle")
+        void testSimpleCycle() {
+            undirected.addEdge("A", "B");
+            undirected.addEdge("B", "C");
+            undirected.addEdge("C", "A");
+
+            assertTrue(undirected.hasCycle(), "Simple 3-node cycle");
+        }
+
+        @Test
+        @DisplayName("Cycle in disconnected components")
+        void testDisconnectedCycle() {
+            // Component 1
+            undirected.addEdge("A", "B");
+
+            // Component 2
+            undirected.addEdge("C", "D");
+            undirected.addEdge("D", "E");
+            undirected.addEdge("E", "C");
+
+            assertTrue(undirected.hasCycle());
+        }
+
+        @Test
+        @DisplayName("Self-loop")
+        void testSelfLoop() {
+            undirected.addEdge("C", "C");
+
+            assertTrue(undirected.hasCycle());
+        }
     }
 
     @Nested
