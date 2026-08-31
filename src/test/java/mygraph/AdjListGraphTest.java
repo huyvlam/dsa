@@ -362,6 +362,19 @@ class AdjListGraphTest {
             assertEquals(List.of("B", "A"), result.getPathTo("A"));
             assertTrue(result.getPathTo("C").isEmpty(), "C should be skipped because A reached early exit first");
         }
+
+        @Test
+        @DisplayName("Undirected: Single vertex w/ no outgoing edges")
+        void testUndirectedNoNeighbors() {
+            undirected.addEdge("A", "B", 2.35);
+            undirected.addVertex("C");
+
+            ShortestPathResult<String> result = undirected.dijkstraShortestPath("C", null);
+
+            assertEquals(List.of("C"), result.getPathTo("C"));
+            assertEquals(0.0, result.getDistanceTo("C"), 0.001);
+            assertTrue(result.getPathTo("B").isEmpty());
+        }
     }
 
     @Nested
@@ -424,172 +437,243 @@ class AdjListGraphTest {
         }
     }
 
-    @Test
-    @DisplayName("Should return topological order for a standard directed acyclic graph")
-    void testStandardDAG() {
-        directed.addEdge("A", "B", 1.0);
-        directed.addEdge("A", "C", 1.0);
-        directed.addEdge("B", "D", 1.0);
-        directed.addEdge("B", "E", 1.0);
+    @Nested
+    @DisplayName("Topological Sort: DFS vs Kahn's BFS")
+    class TopologicalSortTests {
 
-        // BFS
-        List<String> bfsTopo = directed.kahnTopologicalSort();
-        IO.println("BFS topological order for standard DAG: " + bfsTopo);
+        @Test
+        @DisplayName("Directed graph only")
+        void testDirectedGraphOnly() {
+            undirected.addEdge("A", "B");
+            undirected.addEdge("A", "C");
+            undirected.addEdge("B", "D");
 
-        assertBefore(bfsTopo, "A", "B");
-        assertBefore(bfsTopo, "A", "C");
-        assertBefore(bfsTopo, "B", "D");
-        assertBefore(bfsTopo, "B", "E");
-
-        // DFS
-        List<String> dfsTopo = directed.dfsTopologicalSort();
-        IO.println("DFS topological order for standard DAG: " + dfsTopo);
-
-        assertBefore(dfsTopo, "A", "B");
-        assertBefore(dfsTopo, "A", "C");
-        assertBefore(dfsTopo, "B", "D");
-        assertBefore(dfsTopo, "B", "E");
-
-        assertThrows(AssertionError.class, () -> assertBefore(dfsTopo, "C", "A"));
-        assertEquals(bfsTopo.size(), dfsTopo.size());
-    }
-
-    @Test
-    @DisplayName("Should return topological order for a disconnected directed acyclic graph")
-    void testDisconnectedDAG() {
-        directed.addEdge("A", "B", 1.0);
-        directed.addEdge("C", "D", 1.0);
-
-        // BFS
-        List<String> bfsTopo = directed.kahnTopologicalSort();
-        IO.println("BFS topological order for disconnected DAG: " + bfsTopo);
-
-        assertBefore(bfsTopo, "A", "B");
-        assertBefore(bfsTopo, "C", "D");
-
-        // DFS
-        List<String> dfsTopo = directed.dfsTopologicalSort();
-        IO.println("DFS topological order for disconnected DAG: " + dfsTopo);
-
-        assertBefore(dfsTopo, "A", "B");
-        assertBefore(dfsTopo, "C", "D");
-    }
-
-    @Test
-    @DisplayName("Should return empty list for cyclic graph")
-    void testCyclicGraph() {
-        directed.addEdge("A", "B", 1.0);
-        directed.addEdge("C", "A", 1.0);
-        directed.addEdge("B", "C", 1.0);
-
-        // BFS
-        List<String> bfsTopo = directed.kahnTopologicalSort();
-        IO.println("BFS topological order for cyclic graph: " + bfsTopo);
-        assert bfsTopo.isEmpty() : "BFS returns empty list for cyclic graph";
-
-        // DFS
-        List<String> dfsTopo = directed.dfsTopologicalSort();
-        IO.println("DFS topological order for cyclic graph: " + dfsTopo);
-        assert dfsTopo.isEmpty() : "DFS returns empty list for cyclic graph";
-    }
-
-    @Test
-    @DisplayName("Should return empty list for undirected graph")
-    void testUndirectedGraph() {
-        undirected.addEdge("A", "B", 1.0);
-
-        // BFS
-        List<String> bfsTopo = undirected.kahnTopologicalSort();
-        IO.println("BFS topological order for undirected graph: " + bfsTopo);
-        assert bfsTopo.isEmpty() : "BFS returns empty list for undirected graph";
-
-        // DFS
-        List<String> dfsTopo = undirected.dfsTopologicalSort();
-        IO.println("Topological order for undirected graph: " + dfsTopo);
-        assert dfsTopo.isEmpty() : "DFS returns empty list for undirected graph";
-    }
-
-    @Test
-    @DisplayName("Both Kruskal and Prim method should return a subgraph connecting all vertices w/ minimum weight")
-    void testMinimumSpanningTree() {
-        // Rule #1: Only undirected graph
-        directed.addEdge("A", "B", 1.0);
-        directed.addEdge("B", "C", 1.0);
-
-        assertTrue(directed.kruskalMST().getEdges().isEmpty(), "Kruskal returns empty list for directed graph");
-        assertTrue(directed.primMST().getEdges().isEmpty(), "Prim returns empty list for directed graph");
-
-        // Setup Undirected Graph
-        undirected.addEdge("A", "B", 22.4);
-        undirected.addEdge("C", "A", 25.0);
-        undirected.addEdge("B", "C", 18.35);
-        undirected.addEdge("D", "C", 13.6);
-
-        // Using set since vertices order differs by either method
-        Set<String> expectedVertices = Set.of("A", "B", "C", "D");
-        int numVertices = expectedVertices.size();
-
-        MinimumSpanningTree<String> kruskalMst = undirected.kruskalMST();
-        MinimumSpanningTree<String> primMst = undirected.primMST();
-
-        // Rule #2: Edges = V - 1
-        assertEquals(numVertices - 1, kruskalMst.getEdges().size(), "Kruskal edges count should be V - 1");
-        assertEquals(numVertices - 1, primMst.getEdges().size(), "Prim edges count should be V - 1");
-
-        // Rule #3: Verify acyclic nature via Union-Find
-        assertAcyclicMST(kruskalMst.getEdges(), numVertices, "Kruskal");
-        assertAcyclicMST(primMst.getEdges(), numVertices, "Prim");
-
-        // Rule #4: Every vertex can be reached (Collect unique vertices into a Set)
-        Set<String> kruskalVisited = new HashSet<>();
-        for (Edge e : kruskalMst.getEdges()) {
-            kruskalVisited.add(undirected.getVertex(e.getSourceId()));
-            kruskalVisited.add(undirected.getVertex(e.getTargetId()));
+            assertTrue(undirected.kahnTopologicalSort().isEmpty(), "Kahn returns empty list on undirected graph");
+            assertTrue(undirected.dfsTopologicalSort().isEmpty(), "DFS returns empty list on undirected graph");
         }
 
-        Set<String> primVisited = new HashSet<>();
-        for (Edge e : primMst.getEdges()) {
-            primVisited.add(undirected.getVertex(e.getSourceId()));
-            primVisited.add(undirected.getVertex(e.getTargetId()));
+        @Test
+        @DisplayName("No cycle")
+        void testNoCycle() {
+            directed.addEdge("A", "B");
+            directed.addEdge("B", "C");
+            directed.addEdge("C", "A");
+
+            assertTrue(directed.kahnTopologicalSort().isEmpty(), "Kahn returns empty list on cyclic graph");
+            assertTrue(directed.dfsTopologicalSort().isEmpty(), "DFS returns empty list on cyclic graph");
         }
 
-        assertEquals(expectedVertices, kruskalVisited, "Kruskal should connect all vertices");
-        assertEquals(expectedVertices, primVisited, "Prim should connect all vertices");
+        @Test
+        @DisplayName("Dependency precedence")
+        void testDependencyPrecedence() {
+            directed.addEdge("A", "B");
+            directed.addEdge("A", "C");
+            directed.addEdge("B", "C");
+            directed.addEdge("C", "D");
 
-        // Total weight verification
-        double expectedTotalWeight = 13.6 + 18.35 + 22.4; // 54.35
-        assertEquals(expectedTotalWeight, kruskalMst.getTotalWeight(), 0.001, "Kruskal total weight");
-        assertEquals(expectedTotalWeight, primMst.getTotalWeight(), 0.001, "Prim total weight");
-    }
+            List<String> kahnOrder = directed.kahnTopologicalSort();
 
-    private void assertAcyclicMST(List<Edge> edges, int numVertices, String algorithm) {
-        DisjointSet dsu = new DisjointSet(numVertices);
-        for (Edge edge : edges) {
-            int u = edge.getSourceId();
-            int v = edge.getTargetId();
+            assertBefore(kahnOrder, "A", "B");
+            assertBefore(kahnOrder, "A", "C");
+            assertBefore(kahnOrder, "B", "C");
+            assertBefore(kahnOrder, "C", "D");
 
-            assertFalse(dsu.connected(u, v), algorithm + " output contains a cycle!");
-            dsu.union(u, v);
+            List<String> dfsOrder = directed.dfsTopologicalSort();
+
+            assertBefore(dfsOrder, "A", "B");
+            assertBefore(dfsOrder, "A", "C");
+            assertBefore(dfsOrder, "B", "C");
+            assertBefore(dfsOrder, "C", "D");
+        }
+
+        @Test
+        @DisplayName("Disconnected directed acyclic graph")
+        void testDisconnectedDAG() {
+            directed.addEdge("A", "B", 1.0);
+            directed.addEdge("C", "D", 1.0);
+
+            // BFS
+            List<String> kahnOrder = directed.kahnTopologicalSort();
+
+            assertEquals(4, kahnOrder.size());
+            assertTrue(kahnOrder.containsAll(List.of("A", "B", "C", "D")), "Kahn returns all vertices from isolated components");
+
+            // DFS
+            List<String> dfsOrder = directed.dfsTopologicalSort();
+
+            assertEquals(4, dfsOrder.size());
+            assertTrue(dfsOrder.containsAll(List.of("A", "B", "C", "D")), "DFS returns all vertices from isolated components");
         }
     }
 
-    @Test
-    @DisplayName("Both Prim and Kruskal should return minimum spanning forest for graphs with disconnected components")
-    void testMinimumSpanningForest() {
-        undirected.addEdge("A", "B", 12);
-        undirected.addEdge("C", "A", 9);
-        undirected.addEdge("D", "E", 16);
+    @Nested
+    @DisplayName("Kahn's Zero In-Degree Tests")
+    class KahnInDegreeTests {
 
-        List<MinimumSpanningTree<String>> kruskalMsf = undirected.kruskalMSF();
-        List<MinimumSpanningTree<String>> primMsf = undirected.primMSF();
+        @Test
+        @DisplayName("Zero in-degree vertices are processed before those with dependencies")
+        void testZeroInDegreeProcessedFirst() {
+            // A -> C, B -> C
+            // In-degrees: A=0, B=0, C=2
+            directed.addEdge("A", "C");
+            directed.addEdge("B", "C");
 
-        assertEquals(2, kruskalMsf.size(), "Kruskal returns 2 components");
-        assertEquals(2, primMsf.size(), "Prim returns 2 components");
+            List<String> result = directed.kahnTopologicalSort();
 
-        assertEquals(21, kruskalMsf.getFirst().getTotalWeight());
-        assertEquals(16, kruskalMsf.getLast().getTotalWeight());
+            assertEquals(3, result.size());
 
-        assertEquals(21, primMsf.getFirst().getTotalWeight());
-        assertEquals(16, primMsf.getLast().getTotalWeight());
+            // C is processed after A, B
+            assertBefore(result, "A", "C");
+            assertBefore(result, "B", "C");
+        }
+
+        @Test
+        @DisplayName("Nodes with more than one in-degree are processed after all incoming edges are resolved")
+        void testInDegreeReduction() {
+            // A -> C, B -> C, C -> D
+            // In-degrees: A=0, B=0, C=2, D=1
+            directed.addEdge("A", "C");
+            directed.addEdge("B", "C");
+            directed.addEdge("C", "D");
+
+            List<String> result = directed.kahnTopologicalSort();
+
+            assertEquals(4, result.size());
+            // C depends on A & B, D depends on C. Thus, D is last.
+            assertEquals("D", result.getLast());
+        }
+
+        @Test
+        @DisplayName("In cyclic graph, no vertex has zero in-degree")
+        void testPureCycleNoZeroInDegree() {
+            // A -> B -> C -> A
+            // In-degrees: A=1, B=1, C=1, D=1
+            directed.addEdge("A", "B");
+            directed.addEdge("B", "C");
+            directed.addEdge("C", "A");
+
+            assertTrue(directed.kahnTopologicalSort().isEmpty());
+        }
+    }
+
+    @Nested
+    @DisplayName("Minimum Spanning Tree: Kruskal vs Prim")
+    class MinimumSpanningTreeTest {
+        // Using set since vertices order differs by the algos
+        Set<String> expectedVertices;
+        int numVertices;
+
+        MinimumSpanningTree<String> kruskalMst;
+        MinimumSpanningTree<String> primMst;
+
+        @BeforeEach
+        void setupEdges () {
+            undirected.addEdge("A", "B", 22.4);
+            undirected.addEdge("C", "A", 25.0);
+            undirected.addEdge("B", "C", 18.35);
+            undirected.addEdge("D", "C", 13.6);
+
+            expectedVertices = Set.of("A", "B", "C", "D");
+            numVertices = expectedVertices.size();
+
+            kruskalMst = undirected.kruskalMST();
+            primMst = undirected.primMST();
+        }
+
+        private void assertAcyclicMST(List<Edge> edges, int numVertices, String algorithm) {
+            DisjointSet dsu = new DisjointSet(numVertices);
+            for (Edge edge : edges) {
+                int u = edge.getSourceId();
+                int v = edge.getTargetId();
+
+                assertFalse(dsu.connected(u, v), algorithm + " output contains a cycle!");
+                dsu.union(u, v);
+            }
+        }
+
+        @Test
+        @DisplayName("Rule #1: Undirected graph only")
+        void testUndirectedGraphOnly() {
+            directed.addEdge("A", "B");
+            directed.addEdge("B", "C");
+
+            assertTrue(directed.kruskalMST().getEdges().isEmpty(), "Kruskal returns empty list for directed graph");
+            assertTrue(directed.primMST().getEdges().isEmpty(), "Prim returns empty list for directed graph");
+        }
+
+        @Test
+        @DisplayName("Rule #2: E = V - 1")
+        void testEdgesEqualVMinus1() {
+            assertEquals(numVertices - 1, kruskalMst.getEdges().size(), "Kruskal edges count should be V - 1");
+            assertEquals(numVertices - 1, primMst.getEdges().size(), "Prim edges count should be V - 1");
+        }
+
+        @Test
+        @DisplayName("Rule #3: No cycle")
+        void testNoCycle() {
+            assertAcyclicMST(kruskalMst.getEdges(), numVertices, "Kruskal contains no cycle");
+            assertAcyclicMST(primMst.getEdges(), numVertices, "Prim contains no cycle");
+        }
+
+        @Test
+        @DisplayName("Rule #4: All vertices are reachable")
+        void testAllVerticesReachable() {
+            Set<String> kruskalVisited = new HashSet<>();
+            for (Edge e : kruskalMst.getEdges()) {
+                kruskalVisited.add(undirected.getVertex(e.getSourceId()));
+                kruskalVisited.add(undirected.getVertex(e.getTargetId()));
+            }
+
+            Set<String> primVisited = new HashSet<>();
+            for (Edge e : primMst.getEdges()) {
+                primVisited.add(undirected.getVertex(e.getSourceId()));
+                primVisited.add(undirected.getVertex(e.getTargetId()));
+            }
+
+            assertEquals(expectedVertices, kruskalVisited, "Kruskal should connect all vertices");
+            assertEquals(expectedVertices, primVisited, "Prim should connect all vertices");
+        }
+
+        @Test
+        @DisplayName("MST total weight")
+        void testTotalWeight() {
+            double expectedTotalWeight = 13.6 + 18.35 + 22.4; // 54.35
+            assertEquals(expectedTotalWeight, kruskalMst.getTotalWeight(), 0.001, "Kruskal total weight");
+            assertEquals(expectedTotalWeight, primMst.getTotalWeight(), 0.001, "Prim total weight");
+        }
+    }
+
+    @Nested
+    @DisplayName("Minimum Spanning Forest: Kruskal vs Prim")
+    class MinimumSpanningForestTest {
+        List<MinimumSpanningTree<String>> kruskalMsf;
+        List<MinimumSpanningTree<String>> primMsf;
+
+        @BeforeEach
+        void setupEdges() {
+            undirected.addEdge("A", "B", 12);
+            undirected.addEdge("C", "A", 9);
+            undirected.addEdge("D", "E", 16);
+
+            kruskalMsf = undirected.kruskalMSF();
+            primMsf = undirected.primMSF();
+        }
+
+        @Test
+        @DisplayName("Both algo produce minimum spanning tree for each component")
+        void testMSTForEachComponent() {
+            assertEquals(2, kruskalMsf.size(), "Kruskal returns 2 components");
+            assertEquals(2, primMsf.size(), "Prim returns 2 components");
+        }
+
+        @Test
+        @DisplayName("Both algo compute total weight for each minimum spanning tree")
+        void testTotalWeightForEachMST() {
+            assertEquals(21, kruskalMsf.getFirst().getTotalWeight());
+            assertEquals(16, kruskalMsf.getLast().getTotalWeight());
+
+            assertEquals(21, primMsf.getFirst().getTotalWeight());
+            assertEquals(16, primMsf.getLast().getTotalWeight());
+        }
     }
 }

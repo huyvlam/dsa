@@ -258,7 +258,7 @@ public class AdjListGraph<T> {
     }
 
     /*
-     *  Dijkstra's DFS Shortest Path from a single source
+     *  Dijkstra's DFS Shortest Path for both weighted/unweighted graph
      *
      *  startVertex:    the search starts here
      *  endVertex:      (optional) if provided, the search stops here
@@ -348,7 +348,7 @@ public class AdjListGraph<T> {
     }
 
     /*
-     *  BFS Shortest Path for unweighted graph to every reachable vertex from single source
+     *  BFS Shortest Path for unweighted graph
      *
      *  startVertex:    the search starts here
      *  endVertex:      (optional) if provided, the search stops here
