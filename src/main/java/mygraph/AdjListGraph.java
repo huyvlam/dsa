@@ -561,8 +561,7 @@ public class AdjListGraph<T> {
         List<MinimumSpanningTree<T>> msf = kruskalMSF();
         int n = idToVertex.size();
 
-        // Ensure MSF has only one tree
-        // The number of edges is exactly one less than vertices
+        // Safely check if msf contains exactly one tree that spans all vertices (n - 1 edges)
         if (msf.size() != 1 || msf.getFirst().getEdges().size() != n - 1) {
             return new MinimumSpanningTree<>(0, Collections.emptyList());
         }
@@ -646,15 +645,13 @@ public class AdjListGraph<T> {
         List<MinimumSpanningTree<T>> msf = primMSF();
         int n = idToVertex.size();
 
-        // Ensure MSF has only one tree
-        // The number of edges is exactly one less than vertices
+        // Safely check if msf contains exactly one tree that spans all vertices (n - 1 edges)
         if (msf.size() != 1 || msf.getFirst().getEdges().size() != n - 1) {
             return new MinimumSpanningTree<>(0, Collections.emptyList());
         }
 
         return msf.getFirst();
     }
-
     public List<MinimumSpanningTree<T>> primMSF() {
         // Ensure the graph is undirected
         if (isDirected) {
