@@ -464,7 +464,7 @@ class AdjListGraphTest {
         }
 
         @Test
-        @DisplayName("Vertices with zero in-degree appear in the sequence before others")
+        @DisplayName("Vertex with no dependency precedes others in the order")
         void testDependencyPrecedence() {
             directed.addEdge("A", "B");
             directed.addEdge("A", "C");
@@ -652,29 +652,52 @@ class AdjListGraphTest {
 
         @BeforeEach
         void setupEdges() {
-            undirected.addEdge("A", "B", 12);
-            undirected.addEdge("C", "A", 9);
-            undirected.addEdge("D", "E", 16);
+            // Component 1 (A-B-C): min weight = 9.5 (C-A) + 12.7 (A-B) = 22.2
+            undirected.addEdge("A", "B", 12.7);
+            undirected.addEdge("C", "A", 9.5);
+
+            // Component 2 (D-E): min weight = 16.8
+            undirected.addEdge("D", "E", 16.8);
 
             kruskalMsf = undirected.kruskalMSF();
             primMsf = undirected.primMSF();
         }
 
         @Test
-        @DisplayName("Both algo produce minimum spanning tree for each component")
-        void testMSTForEachComponent() {
-            assertEquals(2, kruskalMsf.size(), "Kruskal returns 2 components");
-            assertEquals(2, primMsf.size(), "Prim returns 2 components");
+        @DisplayName("Both algorithms return the exact number of components")
+        void testComponentCountParity() {
+            assertEquals(2, kruskalMsf.size(), "Kruskal finds 2 components");
+            assertEquals(2, primMsf.size(), "Prim finds 2 components");
         }
 
         @Test
-        @DisplayName("Both algo compute total weight for each minimum spanning tree")
-        void testTotalWeightForEachMST() {
-            assertEquals(21, kruskalMsf.getFirst().getTotalWeight());
-            assertEquals(16, kruskalMsf.getLast().getTotalWeight());
+        @DisplayName("Both algorithms compute identical total weights across all spanning trees")
+        void testTotalForestWeightParity() {
+            double kruskalTotal = kruskalMsf.stream().mapToDouble(MinimumSpanningTree::getTotalWeight).sum();
+            double primTotal = primMsf.stream().mapToDouble(MinimumSpanningTree::getTotalWeight).sum();
 
-            assertEquals(21, primMsf.getFirst().getTotalWeight());
-            assertEquals(16, primMsf.getLast().getTotalWeight());
+            assertEquals(39.0, kruskalTotal, 0.001, "Kruskal total forest weight: (22.2 + 16.8) = " +  kruskalTotal);
+            assertEquals(39.0, primTotal, 0.001, "Prim total forest weight: (22.2 + 16.8) =  " + primTotal);
+            assertEquals(kruskalTotal, primTotal, 0.001, "Prim total forest weight must equal Kruskal");
+        }
+
+        @Test
+        @DisplayName("Both algorithms capture expected component weights independently of list order")
+        void testIndividualComponentWeights() {
+            List<Double> kruskalWeights = kruskalMsf.stream()
+                    .map(MinimumSpanningTree::getTotalWeight)
+                    .sorted()
+                    .toList();
+
+            List<Double> primWeights = primMsf.stream()
+                    .map(MinimumSpanningTree::getTotalWeight)
+                    .sorted()
+                    .toList();
+
+            List<Double> expectedWeights = List.of(16.8, 22.2);
+
+            assertEquals(expectedWeights, kruskalWeights, "Kruskal component weights should be [16.8, 22.2]");
+            assertEquals(expectedWeights, primWeights, "Prim component weights should be [16.8, 22.2]");
         }
     }
 }
