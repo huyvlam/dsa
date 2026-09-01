@@ -464,7 +464,7 @@ class AdjListGraphTest {
         }
 
         @Test
-        @DisplayName("Dependency precedence")
+        @DisplayName("Vertices with zero in-degree appear in the sequence before others")
         void testDependencyPrecedence() {
             directed.addEdge("A", "B");
             directed.addEdge("A", "C");
@@ -489,8 +489,8 @@ class AdjListGraphTest {
         @Test
         @DisplayName("Disconnected directed acyclic graph")
         void testDisconnectedDAG() {
-            directed.addEdge("A", "B", 1.0);
-            directed.addEdge("C", "D", 1.0);
+            directed.addEdge("A", "B");
+            directed.addEdge("C", "D");
 
             // BFS
             List<String> kahnOrder = directed.kahnTopologicalSort();
@@ -511,7 +511,7 @@ class AdjListGraphTest {
     class KahnInDegreeTests {
 
         @Test
-        @DisplayName("Zero in-degree vertices are processed before those with dependencies")
+        @DisplayName("Zero in-degree vertices are processed before others")
         void testZeroInDegreeProcessedFirst() {
             // A -> C, B -> C
             // In-degrees: A=0, B=0, C=2
@@ -528,7 +528,7 @@ class AdjListGraphTest {
         }
 
         @Test
-        @DisplayName("Nodes with more than one in-degree are processed after all incoming edges are resolved")
+        @DisplayName("Vertices with dependencies are processed after incoming edges are resolved")
         void testInDegreeReduction() {
             // A -> C, B -> C, C -> D
             // In-degrees: A=0, B=0, C=2, D=1
@@ -539,13 +539,14 @@ class AdjListGraphTest {
             List<String> result = directed.kahnTopologicalSort();
 
             assertEquals(4, result.size());
+
             // C depends on A & B, D depends on C. Thus, D is last.
             assertEquals("D", result.getLast());
         }
 
         @Test
         @DisplayName("In cyclic graph, no vertex has zero in-degree")
-        void testPureCycleNoZeroInDegree() {
+        void testCyclicGraphHasNoZeroInDegree() {
             // A -> B -> C -> A
             // In-degrees: A=1, B=1, C=1, D=1
             directed.addEdge("A", "B");

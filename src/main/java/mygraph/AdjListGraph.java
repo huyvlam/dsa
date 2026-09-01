@@ -3,7 +3,7 @@ package mygraph;
 import mydisjoint.DisjointSet;
 import myqueue.CircularArrayQueue;
 import myqueue.MyPriorityQueue;
-import mystack.MyStack;
+import mystack.ArrayListStack;
 
 import java.util.*;
 
@@ -412,12 +412,14 @@ public class AdjListGraph<T> {
     }
 
     /*
-     * DFS Topological Sort: Linear ordering of vertices in directed graph
+     * DFS Topological Sort: Linear ordering of vertices from zero to most in-degrees
      *
      * Rules:
-     *  1. Graph has no loop nor cycle
-     *  2. Graph can have more than one topo sort
-     *  3. A vertex appears in the sequence only after all its dependencies did
+     *  1. Directed graph only
+     *  2. No loop nor cycle
+     *  3. Vertex appears in sequence only after its incoming dependencies are resolved
+     *  4. Topo order must have the exact same number of vertices
+     *  5. Graph can have more than one topo orders
      */
     public List<T> dfsTopologicalSort() {
         if (!isDirected || hasCycle()) {
@@ -425,8 +427,10 @@ public class AdjListGraph<T> {
         }
 
         int n = idToVertex.size();
+        // Track visited vertices
         boolean[] visited = new boolean[n];
-        MyStack<Integer> stack = new MyStack<>(); // Stack store vertices in post order dfs
+        // Store vertices in DFS post order
+        ArrayListStack<Integer> stack = new ArrayListStack<>();
 
         // Loop thru all vertices to check for isolated/disconnected components
         for (int i = 0; i < n; i++) {
@@ -435,9 +439,15 @@ public class AdjListGraph<T> {
             }
         }
 
+        // The number of vertices must be exactly the same
+        // Otherwise, graph is cyclic
+        if (stack.size() != n) {
+            return Collections.emptyList();
+        }
+
         List<T> result = new ArrayList<>();
 
-        // Pop the stack elements to create a reverse postorder
+        // Pop vertices from stack to create a reverse postorder
         while (!stack.empty()) {
             result.add(idToVertex.get(stack.pop()));
         }
@@ -448,20 +458,22 @@ public class AdjListGraph<T> {
     /*
      *  Topological Sort using Postorder DFS
      */
-    private void dfsTopologicalSort(int curId, boolean[] visited, MyStack<Integer> stack) {
-        visited[curId] = true; // Mark the vertex as visited
+    private void dfsTopologicalSort(int curId, boolean[] visited, ArrayListStack<Integer> stack) {
+        // Mark the vertex as visited
+        visited[curId] = true;
 
-        // Loop thru all neighbors
+        // Loop thru the vertex's neighbors
         for (Edge edge : adjList.get(curId)) {
             int neighborId = edge.getTargetId();
 
-            // Recursively traverse each unvisited neighbor
+            // If neighbor is unvisited, we continue traversing recursively
             if (!visited[neighborId]) {
                 dfsTopologicalSort(neighborId, visited, stack);
             }
         }
 
-        // No more dependencies found, place the vertex in the sequence
+        // We reach the sequence's bottom when no more dependencies are found
+        // We push the vertex into stack in reverse linear order
         stack.push(curId);
     }
 
@@ -469,8 +481,8 @@ public class AdjListGraph<T> {
      * Kahn's Topological Sort using BFS
      *
      * Rules:
-     *  1. Count incoming edges (in-degree) for each vertex.
-     *  2. Immediately process vertex with an in-degree of 0 (no dependencies).
+     *  1. Count incoming dependencies (in-degrees) for each vertex.
+     *  2. Immediately process vertex with zero in-degree (no dependencies).
      */
     public List<T> kahnTopologicalSort() {
         if (!isDirected) {
@@ -478,19 +490,22 @@ public class AdjListGraph<T> {
         }
 
         int n = idToVertex.size();
+        // Track the in-degrees (incoming dependencies) for each vertex
         int[] inDegrees = new int[n];
 
-        // 1. Calculate in-degree for each vertex
+        // 1. Count the in-degrees for each vertex
         for (int i = 0; i < n; i++) {
+            // All adjacent nodes have incoming dependency
             for (Edge edge : adjList.get(i)) {
                 int neighborId = edge.getTargetId();
+                // We increment the in-degrees of each neighbor
                 inDegrees[neighborId]++;
             }
         }
 
         CircularArrayQueue<Integer> queue = new CircularArrayQueue<>(n);
 
-        // 2. Enqueue vertex with inDegree == 0 (no incoming edge)
+        // 2. Enqueue vertex with zero in-degree (no incoming edge)
         for (int i = 0; i < n; i++) {
             if (inDegrees[i] == 0) {
                 queue.offer(i);
@@ -501,23 +516,29 @@ public class AdjListGraph<T> {
 
         // BFS traversal
         while (!queue.isEmpty()) {
+            // Process the vertex with zero in-degree
             int curId = queue.poll();
-            // Add vertex to the sequence
+
+            // Add the popped vertex to the linear order
             result.add(idToVertex.get(curId));
 
-            // 3. Loop thru and decrement in-degree for each neighbor
+            // 3. Visit all neighbors
             for (Edge edge : adjList.get(curId)) {
                 int neighborId = edge.getTargetId();
-                inDegrees[neighborId]--; // decrement in-degree
 
-                // Enqueue neighboring vertex when its in-degree == 0
+                // The incoming (parent) vertex is resolved
+                // We decrement the in-degrees of each neighbor
+                inDegrees[neighborId]--;
+
+                // When the neighbor reaches zero in-degree, we enqueue it to process
                 if (inDegrees[neighborId] == 0) {
                     queue.offer(neighborId);
                 }
             }
         }
 
-        // 4. Graph is cyclic if result is not equal to the number of vertices
+        // 4. The linear sequence must have the exact same number of vertices
+        // Otherwise, the graph is cyclic
         if (result.size() != n) {
             return Collections.emptyList();
         }
