@@ -8,12 +8,12 @@ import java.util.EmptyStackException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class MyStackTest {
-    private MyStack<Integer> stack;
+class ArrayListStackTest {
+    private ArrayListStack<Integer> stack;
 
     @BeforeEach
     void setUp() {
-        stack = new MyStack<>();
+        stack = new ArrayListStack<>();
     }
 
     @Test

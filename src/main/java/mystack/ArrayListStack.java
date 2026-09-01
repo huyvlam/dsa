@@ -4,15 +4,19 @@ import myarray.MyArrayList;
 
 import java.util.EmptyStackException;
 
-public class MyStack<E> {
+public class ArrayListStack<E> {
     private final MyArrayList<E> arlist;
 
-    public MyStack() {
+    public ArrayListStack() {
         arlist = new MyArrayList<>();
     }
 
     public boolean empty() {
         return arlist.size() == 0;
+    }
+
+    public int size() {
+        return arlist.size();
     }
 
     public E peek() {
