@@ -131,6 +131,16 @@ class AdjListGraphTest {
         }
 
         @Test
+        @DisplayName("Optimize")
+        void testOptimize() {
+            undirected.addEdge("A", "B");
+            undirected.addEdge("A", "C");
+            undirected.addEdge("B", "D");
+
+            undirected.dfsDeque("A");
+        }
+
+        @Test
         @DisplayName("Invalid or non-existent vertex")
         void testInvalidVertex() {
             assertTrue(directed.dfs("A").isEmpty(), "Non-existent vertex in directed graph");
@@ -187,6 +197,80 @@ class AdjListGraphTest {
             addEdgesUndirected();
             undirected.addEdge("D", "A");
             assertEquals(List.of("A", "B", "D", "C"), undirected.dfs("A"), "Cyclic undirected graph should not loop infinitely");
+        }
+    }
+
+    @Nested
+    @DisplayName("Connected Components for Undirected Graph")
+    class ConnectedComponentsUndirectedTest {
+
+        @Test
+        @DisplayName("Multiple components")
+        void testMultiComponents() {
+            undirected.addEdge("B", "A");
+            undirected.addEdge("B", "C");
+            undirected.addEdge("D", "E");
+
+            List<List<String>> components = undirected.connectedComponents();
+
+            assertEquals(2, components.size());
+            assertTrue(components.getFirst().containsAll(List.of("A", "B", "C")));
+            assertTrue(components.getLast().containsAll(List.of("D", "E")));
+        }
+
+        @Test
+        @DisplayName("Single vertex")
+        void testSingleVertex() {
+            undirected.addVertex("A");
+
+            List<List<String>> components = undirected.connectedComponents();
+            assertEquals(1, components.size());
+            assertTrue(components.getFirst().contains("A"));
+        }
+
+        @Test
+        @DisplayName("Empty graph")
+        void testEmptyGraph() {
+            assertTrue(undirected.connectedComponents().isEmpty());
+        }
+    }
+
+    @Nested
+    @DisplayName("(Kosaraju) Strongly Connected Components for Directed Graph")
+    class StronglyConnectedComponentsTest {
+
+        @Test
+        @DisplayName("Single cycle forms one SCC")
+        void testSingleCycle() {
+            directed.addEdge("A", "B");
+            directed.addEdge("B", "C");
+            directed.addEdge("C", "A");
+
+            List<List<String>> components = directed.connectedComponents();
+
+            assertEquals(1, components.size());
+            assertTrue(components.getFirst().containsAll(List.of("A", "B", "C")));
+        }
+
+        @Test
+        @DisplayName("Multiple components in a DAG structure")
+        void testMultipleComponents() {
+            // SCC 1: A <-> B
+            directed.addEdge("A", "B");
+            directed.addEdge("B", "A");
+
+            // Edge between SCCs
+            directed.addEdge("B", "C");
+
+            // SCC 2: C <-> D
+            directed.addEdge("C", "D");
+            directed.addEdge("D", "C");
+
+            List<List<String>> components = directed.connectedComponents();
+
+            assertEquals(2, components.size());
+            assertTrue(components.getFirst().containsAll(List.of("A", "B")));
+            assertTrue(components.getLast().containsAll(List.of("D", "C")));
         }
     }
 
