@@ -67,10 +67,10 @@ public class AdjListGraph<T> {
     }
 
     /*
-     *  Breadth First Search visit all connected vertices from a starting point
+     *  BFS traverse all connected vertices from a starting point
      */
-    public List<T> bfs(T vertex) {
-        int startId = getId(vertex);
+    public List<T> bfs(T startVertex) {
+        int startId = getId(startVertex);
         if (startId < 0 || startId >= adjList.size()) {
             return Collections.emptyList();
         }
@@ -101,10 +101,50 @@ public class AdjListGraph<T> {
     }
 
     /*
-     *  Depth First Search visit all connected vertices from a starting point
+     *  DFS Iterative traverse all vertices from a starting vertex
+     *  (optimized method to avoid stack overflow error on large graph)
      */
-    public List<T> dfs(T vertex) {
-        int startId = getId(vertex);
+    public List<T> dfsIterative(T startVertex) {
+        int startId = getId(startVertex);
+        if (startId < 0 || startId >= adjList.size()) {
+            return Collections.emptyList();
+        }
+
+        int n = idToVertex.size();
+        boolean[] visited = new boolean[n];
+        List<T> result = new ArrayList<>();
+
+        ArrayDeque<Integer> stack = new ArrayDeque<>(n);
+        stack.push(startId);
+
+        while (!stack.isEmpty()) {
+            int u = stack.pop();
+
+            if (!visited[u]) {
+                visited[u] = true;
+                result.add(idToVertex.get(u));
+
+                List<Edge> neighbors = adjList.get(u);
+
+                // Process neighbors in reverse order so the first neighbor is on top of the stack
+                for (int i = neighbors.size() - 1; i >= 0; i--) {
+                    int v = neighbors.get(i).getTargetId();
+                    if (!visited[v]) {
+                        stack.push(v);
+                    }
+                }
+            }
+        }
+
+        return result;
+    }
+
+    /*
+     *  DFS Recursive traverse all connected vertices from a starting point
+     *  (standard DFS method using recurring call stack)
+     */
+    public List<T> dfsRecursive(T startVertex) {
+        int startId = getId(startVertex);
         if (startId < 0 || startId >= adjList.size()) {
             return Collections.emptyList();
         }
@@ -118,47 +158,7 @@ public class AdjListGraph<T> {
     }
 
     /*
-     *  DFS using Deque
-     */
-    public List<T> dfsDeque(T vertex) {
-        int startId = getId(vertex);
-        if (startId < 0 || startId >= adjList.size()) {
-            return Collections.emptyList();
-        }
-
-        int n = idToVertex.size();
-        List<T> result = new ArrayList<>();
-        boolean[] visited = new boolean[n];
-
-        ArrayDeque<Integer> deque = new ArrayDeque<>(n);
-        deque.offerLast(startId);
-
-        while (!deque.isEmpty()) {
-            int curId = deque.peekLast();
-
-            if (!visited[curId]) {
-                result.add(idToVertex.get(curId));
-            }
-
-            visited[curId] = true;
-
-            for (Edge edge : adjList.get(curId)) {
-                int neighborId = edge.getTargetId();
-
-                if (!visited[neighborId]) {
-                    deque.offerLast(neighborId);
-                    break;
-                }
-            }
-
-            deque.pollLast();
-        }
-
-        return result;
-    }
-
-    /*
-     *  DFS using Preorder
+     *  DFS Recursive using Preorder
      */
     private void dfsPreorder(int id, boolean[] visited, List<T> result) {
         visited[id] = true;
@@ -174,13 +174,61 @@ public class AdjListGraph<T> {
     }
 
     /*
-     *  Connected Components in directed/undirected graph
+     *  Connected Components
      */
     public List<List<T>> connectedComponents() {
         if (isDirected) {
             return stronglyConnectedComponents();
         }
         return connectedComponentsUndirected();
+    }
+
+    /*
+     *  Connected Components in undirected graph using BFS
+     */
+    private List<List<T>> connectedComponentsUndirected() {
+        if (isDirected) {
+            return Collections.emptyList();
+        }
+
+        int n = idToVertex.size();
+        if (n == 0) {
+            return Collections.emptyList();
+        }
+
+        boolean[] visited = new boolean[n];
+        List<List<T>> result = new ArrayList<>();
+
+        // Loop thru all vertices
+        for (int i = 0; i < n; i++) {
+            if (!visited[i]) {
+                List<T> component = new ArrayList<>();
+                CircularArrayQueue<Integer> queue = new CircularArrayQueue<>(n);
+
+                queue.offer(i);
+                visited[i] = true;
+
+                while (!queue.isEmpty()) {
+                    int curId = queue.poll();
+                    component.add(idToVertex.get(curId));
+
+                    for (Edge edge : adjList.get(curId)) {
+                        int neighborId = edge.getTargetId();
+
+                        if (!visited[neighborId]) {
+                            queue.offer(neighborId);
+                            visited[neighborId] = true;
+                        }
+                    }
+                }
+
+                if (!component.isEmpty()) {
+                    result.add(component);
+                }
+            }
+        }
+
+        return result;
     }
 
     /*
@@ -253,7 +301,7 @@ public class AdjListGraph<T> {
         for (Edge edge : adjList.get(u)) {
             int v = edge.getTargetId();
 
-            // Continue DFS each neighbor recursively
+            // Continue DFS each unvisited neighbor recursively
             if (!visited[v]) {
                 fillFinishOrder(v, visited, stack);
             }
@@ -295,54 +343,6 @@ public class AdjListGraph<T> {
                 buildComponent(adj, visited, transpose, component);
             }
         }
-    }
-
-    /*
-     *  Connected Components in undirected graph using BFS
-     */
-    private List<List<T>> connectedComponentsUndirected() {
-        if (isDirected) {
-            return Collections.emptyList();
-        }
-
-        int n = idToVertex.size();
-        if (n == 0) {
-            return Collections.emptyList();
-        }
-
-        boolean[] visited = new boolean[n];
-        List<List<T>> result = new ArrayList<>();
-
-        // Loop thru all vertices
-        for (int i = 0; i < n; i++) {
-            if (!visited[i]) {
-                List<T> component = new ArrayList<>();
-                CircularArrayQueue<Integer> queue = new CircularArrayQueue<>(n);
-
-                queue.offer(i);
-                visited[i] = true;
-
-                while (!queue.isEmpty()) {
-                    int curId = queue.poll();
-                    component.add(idToVertex.get(curId));
-
-                    for (Edge edge : adjList.get(curId)) {
-                        int neighborId = edge.getTargetId();
-
-                        if (!visited[neighborId]) {
-                            queue.offer(neighborId);
-                            visited[neighborId] = true;
-                        }
-                    }
-                }
-
-                if (!component.isEmpty()) {
-                    result.add(component);
-                }
-            }
-        }
-
-        return result;
     }
 
     public boolean hasCycle() {

@@ -131,42 +131,32 @@ class AdjListGraphTest {
         }
 
         @Test
-        @DisplayName("Optimize")
-        void testOptimize() {
-            undirected.addEdge("A", "B");
-            undirected.addEdge("A", "C");
-            undirected.addEdge("B", "D");
-
-            undirected.dfsDeque("A");
-        }
-
-        @Test
         @DisplayName("Invalid or non-existent vertex")
         void testInvalidVertex() {
-            assertTrue(directed.dfs("A").isEmpty(), "Non-existent vertex in directed graph");
-            assertTrue(undirected.dfs("B").isEmpty(), "Non-existent vertex in undirected graph");
+            assertTrue(directed.dfsIterative("A").isEmpty(), "Non-existent vertex in directed graph");
+            assertTrue(undirected.dfsIterative("B").isEmpty(), "Non-existent vertex in undirected graph");
         }
 
         @Test
         @DisplayName("Isolated vertex w/ no outgoind edges")
         void testIsolatedVertex() {
             directed.addVertex("A");
-            assertEquals(List.of("A"), directed.dfs("A"), "Isolated vertex w/ no outgoing edge in directed graph");
+            assertEquals(List.of("A"), directed.dfsIterative("A"), "Isolated vertex w/ no outgoing edge in directed graph");
 
             undirected.addVertex("A");
-            assertEquals(List.of("A"), undirected.dfs("A"), "Isolated vertex w/ no outgoing edge in undirected graph");
+            assertEquals(List.of("A"), undirected.dfsIterative("A"), "Isolated vertex w/ no outgoing edge in undirected graph");
         }
 
         @Test
         @DisplayName("Standard DFS traversal")
         void testStandardTraversal() {
             addEdgesDirected();
-            assertEquals(List.of("A","B","D","C"), directed.dfs("A"), "Standard DFS traversal in directed graph");
-            assertEquals(List.of("B", "D"), directed.dfs("B"));
+            assertEquals(List.of("A","B","D","C"), directed.dfsIterative("A"), "Standard DFS traversal in directed graph");
+            assertEquals(List.of("B", "D"), directed.dfsIterative("B"));
 
             addEdgesUndirected();
-            assertEquals(List.of("D","B","A","C"), undirected.dfs("D"), "Standard DFS traversal in undirected graph");
-            assertEquals(List.of("C", "A", "B", "D"), undirected.dfs("C"));
+            assertEquals(List.of("D","B","A","C"), undirected.dfsIterative("D"), "Standard DFS traversal in undirected graph");
+            assertEquals(List.of("C", "A", "B", "D"), undirected.dfsIterative("C"));
         }
 
         @Test
@@ -174,14 +164,14 @@ class AdjListGraphTest {
         void testDisconnectedComponents() {
             addEdgesDirected();
             directed.addEdge("F", "E");
-            List<String> directedDis = directed.dfs("F");
+            List<String> directedDis = directed.dfsIterative("F");
 
             assertEquals(List.of("F", "E"), directedDis);
             assertFalse(directedDis.contains("A"), "Disconnected components in directed graph");
 
             addEdgesUndirected();
             undirected.addEdge("F", "E");
-            List<String> undirectedDis = undirected.dfs("E");
+            List<String> undirectedDis = undirected.dfsIterative("E");
 
             assertEquals(List.of("E","F"), undirectedDis);
             assertFalse(undirectedDis.contains("A"), "Disconnected components in undirected graph");
@@ -192,11 +182,11 @@ class AdjListGraphTest {
         void testInfiniteLoop() {
             addEdgesDirected();
             directed.addEdge("D", "A");
-            assertEquals(List.of("A", "B", "D", "C"), directed.dfs("A"), "Cyclic directed graph should not loop infinitely");
+            assertEquals(List.of("A", "B", "D", "C"), directed.dfsRecursive("A"), "Cyclic directed graph should not loop infinitely");
 
             addEdgesUndirected();
             undirected.addEdge("D", "A");
-            assertEquals(List.of("A", "B", "D", "C"), undirected.dfs("A"), "Cyclic undirected graph should not loop infinitely");
+            assertEquals(List.of("A", "B", "D", "C"), undirected.dfsRecursive("A"), "Cyclic undirected graph should not loop infinitely");
         }
     }
 
