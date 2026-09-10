@@ -126,7 +126,7 @@ public class AdjListGraph<T> {
 
                 List<Edge> neighbors = adjList.get(u);
 
-                // Process neighbors in reverse order so the first neighbor is on top of the stack
+                // Process neighbors in reverse order so the first is on top of the stack
                 for (int i = neighbors.size() - 1; i >= 0; i--) {
                     int v = neighbors.get(i).getTargetId();
                     if (!visited[v]) {
@@ -276,9 +276,9 @@ public class AdjListGraph<T> {
 
         // Pass 2: process nodes in reverse topo order
         Arrays.fill(visited, false);
-        List<List<T>> components = new ArrayList<>();
+        List<List<T>> result = new ArrayList<>();
 
-        // Pop vertex from finish stack
+        // Pop vertices one-by-one from finish stack and build component
         while (!finishStack.empty()) {
             int u = finishStack.pop();
 
@@ -286,15 +286,18 @@ public class AdjListGraph<T> {
                 List<T> component = new ArrayList<>();
                 // Second DFS on unvisited vertex
                 buildComponent(u, visited, transposeAdj, component);
-                components.add(component);
+
+                if (!component.isEmpty()) {
+                    result.add(component);
+                }
             }
         }
 
-        return components;
+        return result;
     }
 
     // DFS Pass 1 - Finish Order
-    private void fillFinishOrder(int u, boolean[] visited, ArrayListStack<Integer> stack) {
+    private void fillFinishOrder(int u, boolean[] visited, ArrayListStack<Integer> finishStack) {
         visited[u] = true;
 
         // Loop thru all neighbors
@@ -303,12 +306,12 @@ public class AdjListGraph<T> {
 
             // Continue DFS each unvisited neighbor recursively
             if (!visited[v]) {
-                fillFinishOrder(v, visited, stack);
+                fillFinishOrder(v, visited, finishStack);
             }
         }
 
         // add vertex to stack post-order
-        stack.push(u);
+        finishStack.push(u);
     }
 
     // Tranpose Graph - Reverse Adjacency
@@ -332,15 +335,15 @@ public class AdjListGraph<T> {
     }
 
     // DFS Pass 2 - Component Extraction
-    private void buildComponent(int u, boolean[] visited, List<List<Integer>> transpose, List<T> component) {
+    private void buildComponent(int u, boolean[] visited, List<List<Integer>> tranposedAdj, List<T> component) {
         // Mark vertex as visited
         visited[u] = true;
         // Add vertex to the component
         component.add(idToVertex.get(u));
 
-        for (int adj : transpose.get(u)) {
+        for (int adj : tranposedAdj.get(u)) {
             if (!visited[adj]) {
-                buildComponent(adj, visited, transpose, component);
+                buildComponent(adj, visited, tranposedAdj, component);
             }
         }
     }
@@ -945,5 +948,92 @@ public class AdjListGraph<T> {
         }
 
         return msf;
+    }
+
+    public boolean isBipartiteBFS() {
+        if (isDirected) {
+            return false;
+        }
+
+        int n = idToVertex.size();
+        // 0 = PRISTINE, 1 = RED, -1 = BLUE
+        int[] colors = new int[n];
+
+        // Loop thru all vertices
+        for (int i = 0; i < n; i++) {
+            // Vertex is already colored, we skip
+            if (colors[i] != 0) continue;
+
+            CircularArrayQueue<Integer> queue = new CircularArrayQueue<>(n);
+            // Assign a color to parent vertex
+            colors[i] = 1;
+            queue.offer(i);
+
+            while (!queue.isEmpty()) {
+                int u = queue.poll();
+
+                for (Edge edge : adjList.get(u)) {
+                    int v = edge.getTargetId();
+
+                    if (colors[v] == 0) {
+                        // Assign different color to adjacent nodes
+                        colors[v] = -colors[u];
+                        queue.offer(v);
+                    } else if (colors[v] == colors[u]) {
+                        // Conflict: parent and adjacent have the same color
+                        return false;
+                    }
+                }
+            }
+        }
+
+        return true;
+    }
+
+    public boolean isBipartiteDFS() {
+        if (isDirected) {
+            return false;
+        }
+
+        int n = idToVertex.size();
+        int[] colors = new int[n];
+
+        for (int i = 0; i < n; i++) {
+            if (colors[i] == 0) {
+                if (areSameColor(i, 1, colors)) {
+                    // Graph is not bipartite if parent & adjacent has the same color
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /*
+     *  Match the color of parent vs. adjacent
+     *
+     *  @return:    true if conflict is found (parent & adjacent same color)
+     */
+    private boolean areSameColor(int u, int color, int[] colors) {
+        // Assign a color to parent vertex
+        colors[u] = color;
+
+        // Loop thru adjacents
+        for (Edge edge : adjList.get(u)) {
+            int v = edge.getTargetId();
+
+            if (colors[v] == 0) {
+                // Recursively color each adjacent w/ opposite color
+                if (areSameColor(v, -color, colors)) {
+                    return true;
+                }
+            } else if (colors[v] == colors[u]) {
+                // Conflict: parent and adjacent have the same color
+                return true;
+            }
+        }
+
+        return false;
     }
 }

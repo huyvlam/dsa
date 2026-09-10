@@ -774,4 +774,81 @@ class AdjListGraphTest {
             assertEquals(expectedWeights, primWeights, "Prim component weights should be [16.8, 22.2]");
         }
     }
+
+    @Nested
+    @DisplayName("Bipartite Graph (2-Coloring)")
+    class BipartiteGraphTest {
+
+        @Test
+        @DisplayName("Single edge (2 vertices) is always bipartite")
+        void testSingleEdge() {
+            undirected.addEdge("A", "B");
+
+            assertTrue(undirected.isBipartiteBFS());
+            assertTrue(undirected.isBipartiteDFS());
+        }
+
+        @Test
+        @DisplayName("Acyclic tree graphs are ALWAYS bipartite")
+        void testTreeIsAlwaysBipartite() {
+            // Line graph: A - B - C - D - E
+            undirected.addEdge("A", "B");
+            undirected.addEdge("B", "C");
+            undirected.addEdge("C", "D");
+            undirected.addEdge("D", "E");
+
+            assertTrue(undirected.isBipartiteBFS());
+            assertTrue(undirected.isBipartiteDFS());
+        }
+
+        @Test
+        @DisplayName("Triangle graph (3-cycle) is the smallest odd cycle")
+        void testTriangleOddCycle() {
+            // A - B - C - A
+            undirected.addEdge("A", "B");
+            undirected.addEdge("B", "C");
+            undirected.addEdge("C", "A");
+
+            assertFalse(undirected.isBipartiteBFS());
+            assertFalse(undirected.isBipartiteDFS());
+        }
+
+        @Test
+        @DisplayName("Disconnected graph: All components must be 2-colorable")
+        void testDisconnectedGraphWithOneOddComponent() {
+            // Component 1: Valid 4-cycle (A-B-C-D)
+            undirected.addEdge("A", "B");
+            undirected.addEdge("B", "C");
+            undirected.addEdge("C", "D");
+            undirected.addEdge("D", "A");
+
+            // Component 2: Invalid 3-cycle (X-Y-Z)
+            undirected.addEdge("X", "Y");
+            undirected.addEdge("Y", "Z");
+            undirected.addEdge("Z", "X");
+
+            assertFalse(undirected.isBipartiteBFS(), "One odd component ruins overall graph bipartiteness");
+            assertFalse(undirected.isBipartiteDFS());
+        }
+
+        @Test
+        @DisplayName("Self-loop (A -> A) is an odd cycle of length 1")
+        void testSelfLoopIsNotBipartite() {
+            undirected.addEdge("A", "A");
+
+            assertFalse(undirected.isBipartiteBFS());
+            assertFalse(undirected.isBipartiteDFS());
+        }
+
+        @Test
+        @DisplayName("Directed graph guard consistency check")
+        void testDirectedGraphGuard() {
+            directed.addEdge("A", "B");
+            directed.addEdge("B", "C");
+
+            // Assuming both methods enforce undirected-only policy:
+            assertFalse(directed.isBipartiteBFS());
+            assertFalse(directed.isBipartiteDFS());
+        }
+    }
 }
