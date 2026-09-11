@@ -790,7 +790,7 @@ class AdjListGraphTest {
 
         @Test
         @DisplayName("Acyclic tree graphs are ALWAYS bipartite")
-        void testTreeIsAlwaysBipartite() {
+        void testAcyclicTree() {
             // Line graph: A - B - C - D - E
             undirected.addEdge("A", "B");
             undirected.addEdge("B", "C");
@@ -809,18 +809,21 @@ class AdjListGraphTest {
             undirected.addEdge("B", "C");
             undirected.addEdge("C", "A");
 
-            assertFalse(undirected.isBipartiteBFS());
-            assertFalse(undirected.isBipartiteDFS());
+            assertFalse(undirected.isBipartiteBFS(), "Odd cycle graph is not bipartite");
+            assertFalse(undirected.isBipartiteDFS(), "Odd cycle graph is not bipartite");
         }
 
         @Test
-        @DisplayName("Disconnected graph: All components must be 2-colorable")
+        @DisplayName("Disconnected Graph: All components must be 2-colorable")
         void testDisconnectedGraphWithOneOddComponent() {
             // Component 1: Valid 4-cycle (A-B-C-D)
             undirected.addEdge("A", "B");
             undirected.addEdge("B", "C");
             undirected.addEdge("C", "D");
             undirected.addEdge("D", "A");
+
+            assertTrue(undirected.isBipartiteBFS(), "4-cycle component is bipartite");
+            assertTrue(undirected.isBipartiteDFS());
 
             // Component 2: Invalid 3-cycle (X-Y-Z)
             undirected.addEdge("X", "Y");
@@ -841,12 +844,11 @@ class AdjListGraphTest {
         }
 
         @Test
-        @DisplayName("Directed graph guard consistency check")
+        @DisplayName("Directed graph should not be bipartite")
         void testDirectedGraphGuard() {
             directed.addEdge("A", "B");
             directed.addEdge("B", "C");
 
-            // Assuming both methods enforce undirected-only policy:
             assertFalse(directed.isBipartiteBFS());
             assertFalse(directed.isBipartiteDFS());
         }

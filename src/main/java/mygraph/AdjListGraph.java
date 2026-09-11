@@ -642,6 +642,33 @@ public class AdjListGraph<T> {
     }
 
     /*
+     *  Floyd-Warshall All Pairs Shortest Path
+     *
+     *  @desc: compute the shortest distance between every pair of vertices in a graph
+     */
+    public double[][] allPairsShortestPath() {
+        int n = idToVertex.size();
+        double[][] dist = new double[n][n];
+
+        // Initialize distance matrix
+        for (int i = 0; i < n; i++) {
+            Arrays.fill(dist[i], Double.POSITIVE_INFINITY);
+            dist[i][i] = 0.0;
+        }
+
+        // Populate directed edge weight
+        for (int u = 0; u < n; u++) {
+            for (Edge edge : adjList.get(u)) {
+                int v = edge.getTargetId();
+                // Take min weight in case of parallel edges
+                dist[u][v] = Math.min(dist[u][v], edge.getWeight());
+            }
+        }
+
+        return dist;
+    }
+
+    /*
      * DFS Topological Sort: Linear ordering of vertices
      *
      * Rules:
@@ -950,6 +977,13 @@ public class AdjListGraph<T> {
         return msf;
     }
 
+    /*
+     *  Separate the vertices into 2 sets where:
+     *  1. nodes of the same set do not connect to each other
+     *  2. nodes of one set connect only to nodes in other set
+     *
+     *  @return: true if 2 separate sets can be created, false otherwise
+     */
     public boolean isBipartiteBFS() {
         if (isDirected) {
             return false;
@@ -976,11 +1010,11 @@ public class AdjListGraph<T> {
                     int v = edge.getTargetId();
 
                     if (colors[v] == 0) {
-                        // Assign different color to adjacent nodes
+                        // Adjacent is uncolored, we assign a color opposite of parent
                         colors[v] = -colors[u];
                         queue.offer(v);
                     } else if (colors[v] == colors[u]) {
-                        // Conflict: parent and adjacent have the same color
+                        // Parent and adjacent have same color, it's a conflict
                         return false;
                     }
                 }
@@ -1000,8 +1034,11 @@ public class AdjListGraph<T> {
 
         for (int i = 0; i < n; i++) {
             if (colors[i] == 0) {
-                if (areSameColor(i, 1, colors)) {
-                    // Graph is not bipartite if parent & adjacent has the same color
+                // Assign a color to parent vertex
+                colors[i] = 1;
+                // Check if vertex and its neighbors are same color
+                if (areSameColor(i, colors)) {
+                    // Parent & adjacent are same color, graph is not bipartite
                     return false;
                 }
             }
@@ -1011,25 +1048,25 @@ public class AdjListGraph<T> {
     }
 
     /*
-     *  Match the color of parent vs. adjacent
+     *  Compare the color of a vertex against its neighbors
      *
-     *  @return:    true if conflict is found (parent & adjacent same color)
+     *  @return: true if parent & adjacent are same color
      */
-    private boolean areSameColor(int u, int color, int[] colors) {
-        // Assign a color to parent vertex
-        colors[u] = color;
+    private boolean areSameColor(int u, int[] colors) {
 
         // Loop thru adjacents
         for (Edge edge : adjList.get(u)) {
             int v = edge.getTargetId();
 
             if (colors[v] == 0) {
-                // Recursively color each adjacent w/ opposite color
-                if (areSameColor(v, -color, colors)) {
+                colors[v] = -colors[u];
+                // Adjacent is uncolored, we check recursively w/ color opposite of parent
+                if (areSameColor(v, colors)) {
+                    // Conflict found, we stop the task
                     return true;
                 }
             } else if (colors[v] == colors[u]) {
-                // Conflict: parent and adjacent have the same color
+                // Parent and adjacent are same color, it's a conflict
                 return true;
             }
         }
