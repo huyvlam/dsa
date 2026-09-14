@@ -358,8 +358,8 @@ class AdjListGraphTest {
     }
 
     @Nested
-    @DisplayName("Dijkstra Shortest Path (Weighted)")
-    class WeightedShortestPathTests {
+    @DisplayName("Weighted Single Source Shortest Path (Dijkstra)")
+    class WeightedSingleSourceShortestPathTests {
 
         @Test
         @DisplayName("Directed: Computes all reachable paths from source")
@@ -452,8 +452,8 @@ class AdjListGraphTest {
     }
 
     @Nested
-    @DisplayName("BFS vs Dijkstra (Unweighted)")
-    class UnweightedShortestPathTests {
+    @DisplayName("Unweighted Single Source Shortest Path: BFS vs Dijkstra")
+    class UnweightedSingleSourceShortestPathTests {
 
         @BeforeEach
         void setupGraph() {
@@ -499,6 +499,127 @@ class AdjListGraphTest {
 
             assertTrue(dsp.getPathTo("F").isEmpty());
             assertEquals(Double.POSITIVE_INFINITY, dsp.getDistanceTo("F"));
+        }
+    }
+
+    @Nested
+    @DisplayName("All Pairs Shortest Path (Floyd-Marshall)")
+    class AllPairsShortestPathTest {
+        @Test
+        @DisplayName("Simple directed graph")
+        void testSimpleDirected() {
+            directed.addEdge("A", "B", 1.5);
+            directed.addEdge("B", "C", 2.7);
+
+            double[][] all = directed.allPairsShortestPath();
+
+            assertEquals(0, all[0][0], 0.001);
+            assertEquals(1.5, all[0][1], 0.001);
+            assertEquals(4.2, all[0][2], 0.001);
+
+            assertEquals(Double.POSITIVE_INFINITY, all[1][0], 0.001);
+            assertEquals(0, all[1][1], 0.001);
+            assertEquals(2.7, all[1][2], 0.001);
+
+            assertEquals(Double.POSITIVE_INFINITY, all[2][0], 0.001);
+            assertEquals(Double.POSITIVE_INFINITY, all[2][1], 0.001);
+            assertEquals(0, all[2][2], 0.001);
+        }
+
+        @Test
+        @DisplayName("Simple undirected graph")
+        void testSimpleUndirected() {
+            undirected.addEdge("A", "B", 1.5);
+            undirected.addEdge("B", "C", 2.7);
+
+            double[][] all = undirected.allPairsShortestPath();
+
+            assertEquals(0, all[0][0], 0.001);
+            assertEquals(1.5, all[0][1], 0.001);
+            assertEquals(4.2, all[0][2], 0.001);
+
+            assertEquals(1.5, all[1][0], 0.001);
+            assertEquals(0, all[1][1], 0.001);
+            assertEquals(2.7, all[1][2], 0.001);
+
+            assertEquals(4.2, all[2][0], 0.001);
+            assertEquals(2.7, all[2][1], 0.001);
+            assertEquals(0, all[2][2], 0.001);
+        }
+
+        @Test
+        @DisplayName("Multi-hop chain: A->B->C->D")
+        void testMultiHopChain() {
+            directed.addEdge("A", "B", 1.0);
+            directed.addEdge("B", "C", 2.0);
+            directed.addEdge("C", "D", 3.0);
+
+            double[][] dist = directed.allPairsShortestPath();
+
+            assertEquals(6.0, dist[directed.getId("A")][directed.getId("D")], 0.001, "Path A->D should sum all 3 hops (1+2+3)");
+        }
+
+        @Test
+        @DisplayName("Intermediate path relaxes direct edge")
+        void testIntermediateOverDirect() {
+            // Direct A -> B = 10.0
+            directed.addEdge("A", "B", 10.0);
+
+            // Indirect A -> C -> B = 3.0 + 2.0 = 5.0
+            directed.addEdge("A", "C", 3.0);
+            directed.addEdge("C", "B", 2.0);
+
+            double[][] all = directed.allPairsShortestPath();
+
+            assertEquals(5.0, all[directed.getId("A")][directed.getId("B")], 0.001, "A -> C -> B is shorter than A -> B");
+        }
+
+        @Test
+        @DisplayName("Unreachable pairs remain Double.POSITIVE_INFINITY")
+        void testUnreachablePairs() {
+            // Component 1
+            directed.addEdge("A", "B", 4.0);
+            // Component 2
+            directed.addEdge("C", "D", 2.0);
+
+            double[][] all = directed.allPairsShortestPath();
+
+            assertEquals(Double.POSITIVE_INFINITY, all[directed.getId("A")][directed.getId("D")], "A & D are unreachable and thus remain infinity");
+        }
+
+        @Test
+        @DisplayName("Self-distance (dist[i][i]) is always 0.0")
+        void testSelfDistanceIsZero() {
+            directed.addEdge("A", "B", 5.0);
+
+            double[][] dist = directed.allPairsShortestPath();
+
+            for (int i = 0; i < dist.length; i++) {
+                assertEquals(0.0, dist[i][i], 0.001, "Distance to self must be zero");
+            }
+        }
+
+        @Test
+        @DisplayName("Handles negative edge weights correctly without cycles")
+        void testNegativeEdgeWeights() {
+            directed.addEdge("A", "B", 4.0);
+            directed.addEdge("B", "C", -2.0);
+
+            double[][] dist = directed.allPairsShortestPath();
+
+            assertEquals(2.0, dist[directed.getId("A")][directed.getId("C")], 0.001, "Path A->C should account for negative weight (-2)");
+        }
+
+        @Test
+        @DisplayName("Negative weight cycle should throw exception")
+        void testNegativeWeightCycle() {
+            // Cycle: A -> B (1) -> C (2) -> A (-6) = -3.0
+            directed.addEdge("A", "B", 1.0);
+            directed.addEdge("B", "C", 2.0);
+            directed.addEdge("C", "A", -6.0);
+
+            assertThrows(IllegalStateException.class, () -> directed.allPairsShortestPath(),
+                    "Should throw exception on negative weight cycle");
         }
     }
 

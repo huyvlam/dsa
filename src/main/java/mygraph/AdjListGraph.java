@@ -650,18 +650,42 @@ public class AdjListGraph<T> {
         int n = idToVertex.size();
         double[][] dist = new double[n][n];
 
-        // Initialize distance matrix
+        // Initialize matrix
         for (int i = 0; i < n; i++) {
             Arrays.fill(dist[i], Double.POSITIVE_INFINITY);
             dist[i][i] = 0.0;
         }
 
-        // Populate directed edge weight
+        // Populate dist w/ direct edge weights
         for (int u = 0; u < n; u++) {
             for (Edge edge : adjList.get(u)) {
                 int v = edge.getTargetId();
-                // Take min weight in case of parallel edges
+                // In case of parallel edges, use min weight
                 dist[u][v] = Math.min(dist[u][v], edge.getWeight());
+            }
+        }
+
+        // Intermediate vertex (k MUST be the outer loop)
+        for (int k = 0; k < n; k++) {
+            // Source vertex
+            for (int i = 0; i < n; i++) {
+                // Destination vertex
+                for (int j = 0; j < n; j++) {
+                    if (dist[i][k] != Double.POSITIVE_INFINITY && dist[k][j] != Double.POSITIVE_INFINITY) {
+                        if (dist[i][k] + dist[k][j] < dist[i][j]) {
+                            // If intermediate (i -> k -> j) is shorter than direct (i -> j)
+                            // then we update dist[i][j] w/ the shorter distance
+                            dist[i][j] = dist[i][k] + dist[k][j];
+                        }
+                    }
+                }
+            }
+        }
+
+        // Check for negative weight cycles
+        for (int i = 0; i < n; i++) {
+            if (dist[i][i] < 0) {
+                throw new IllegalStateException("Graph contains a negative weight cycle.");
             }
         }
 
@@ -995,7 +1019,7 @@ public class AdjListGraph<T> {
 
         // Loop thru all vertices
         for (int i = 0; i < n; i++) {
-            // Vertex is already colored, we skip
+            // Vertex is already colored, we skip to next
             if (colors[i] != 0) continue;
 
             CircularArrayQueue<Integer> queue = new CircularArrayQueue<>(n);
@@ -1032,15 +1056,17 @@ public class AdjListGraph<T> {
         int n = idToVertex.size();
         int[] colors = new int[n];
 
+        // Loop thru all vertices
         for (int i = 0; i < n; i++) {
-            if (colors[i] == 0) {
-                // Assign a color to parent vertex
-                colors[i] = 1;
-                // Check if vertex and its neighbors are same color
-                if (areSameColor(i, colors)) {
-                    // Parent & adjacent are same color, graph is not bipartite
-                    return false;
-                }
+            // Skip to next if vertex is already colored
+            if (colors[i] != 0) continue;
+
+            // Assign a color to parent vertex
+            colors[i] = 1;
+            // Check if vertex and its neighbors are same color
+            if (areSameColor(i, colors)) {
+                // Parent & adjacent are same color, graph is not bipartite
+                return false;
             }
         }
 
