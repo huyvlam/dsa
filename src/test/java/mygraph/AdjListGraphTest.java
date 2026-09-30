@@ -1,6 +1,8 @@
 package mygraph;
 
 import mydisjoint.DisjointSet;
+import mygraph.AdjListGraph.*;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -11,33 +13,13 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AdjListGraphTest {
-    AdjListGraph<String> directed;
-    AdjListGraph<String> undirected;
+    AdjListGraph<String, Double> directed;
+    AdjListGraph<String, Double> undirected;
 
     @BeforeEach
     void setUp() {
         directed = new AdjListGraph<>(true);
         undirected = new AdjListGraph<>(false);
-    }
-
-    @Test
-    @DisplayName("Should return all neighbors of a vertex")
-    void testGetNeighbors() {
-        // Neighbors directed
-        directed.addEdge("A", "B", 1.0);
-        directed.addEdge("A", "C", 2.0);
-
-        assertEquals(2, directed.getNeighbors(directed.getId("A")).size());
-        assertEquals(0, directed.getNeighbors(directed.getId("B")).size(), "B has no neighbor in directed graph");
-        assertEquals(0, directed.getNeighbors(directed.getId("C")).size(), "C has no neighbor in directed graph");
-
-        // Neighbors undirected
-        undirected.addEdge("A", "B", 1.0);
-        undirected.addEdge("A", "C", 2.0);
-
-        assertEquals(2, undirected.getNeighbors(undirected.getId("A")).size());
-        assertEquals(1, undirected.getNeighbors(undirected.getId("B")).size());
-        assertEquals(1, undirected.getNeighbors(undirected.getId("C")).size());
     }
 
     @Nested
@@ -362,37 +344,37 @@ class AdjListGraphTest {
     class WeightedSingleSourceShortestPathTests {
 
         @Test
-        @DisplayName("Directed: Computes all reachable paths from source")
+        @DisplayName("Directed: Computes all reachable paths from sourceId")
         void testDirectedAllReachable() {
             directed.addEdge("A", "B", 1.5);
             directed.addEdge("A", "C", 2.2);
             directed.addEdge("B", "D", 3.6);
             directed.addEdge("B", "E", 4.0);
 
-            ShortestPathResult<String> result = directed.dijkstraShortestPath("A", null);
+            AdjListGraph.SingleShortestPath<String> result = directed.dijkstraShortestPath("A", null);
 
-            assertEquals(List.of("A", "C"), result.getPathTo("C"));
-            assertEquals(2.2, result.getDistanceTo("C"), 0.001);
+            assertEquals(List.of("A", "C"), result.pathTo("C"));
+            assertEquals(2.2, result.costTo("C"), 0.001);
 
-            assertEquals(List.of("A", "B", "E"), result.getPathTo("E"));
-            assertEquals(5.5, result.getDistanceTo("E"), 0.001);
+            assertEquals(List.of("A", "B", "E"), result.pathTo("E"));
+            assertEquals(5.5, result.costTo("E"), 0.001);
 
-            assertEquals(List.of("A"), result.getPathTo("A"));
-            assertEquals(0.0, result.getDistanceTo("A"), 0.001);
+            assertEquals(List.of("A"), result.pathTo("A"));
+            assertEquals(0.0, result.costTo("A"), 0.001);
         }
 
         @Test
-        @DisplayName("Directed: Terminates early when target is reached")
+        @DisplayName("Directed: Terminates early when targetId is reached")
         void testDirectedEarlyExit() {
             directed.addEdge("A", "B", 1.5);
             directed.addEdge("A", "C", 2.2);
             directed.addEdge("B", "D", 3.6);
 
-            ShortestPathResult<String> result = directed.dijkstraShortestPath("A", "B");
+            AdjListGraph.SingleShortestPath<String> result = directed.dijkstraShortestPath("A", "B");
 
-            assertEquals(List.of("A", "B"), result.getPathTo("B"));
-            assertEquals(1.5, result.getDistanceTo("B"), 0.001);
-            assertTrue(result.getPathTo("D").isEmpty(), "D should not be finalized due to early exit");
+            assertEquals(List.of("A", "B"), result.pathTo("B"));
+            assertEquals(1.5, result.costTo("B"), 0.001);
+            assertTrue(result.pathTo("D").isEmpty(), "D should not be finalized due to early exit");
         }
 
         @Test
@@ -401,11 +383,11 @@ class AdjListGraphTest {
             directed.addEdge("A", "B", 1.5);
             directed.addVertex("C");
 
-            ShortestPathResult<String> result = directed.dijkstraShortestPath("C", null);
+            AdjListGraph.SingleShortestPath<String> result = directed.dijkstraShortestPath("C", null);
 
-            assertEquals(List.of("C"), result.getPathTo("C"));
-            assertEquals(0.0, result.getDistanceTo("C"), 0.001);
-            assertTrue(result.getPathTo("B").isEmpty());
+            assertEquals(List.of("C"), result.pathTo("C"));
+            assertEquals(0.0, result.costTo("C"), 0.001);
+            assertTrue(result.pathTo("B").isEmpty());
         }
 
         @Test
@@ -415,13 +397,13 @@ class AdjListGraphTest {
             undirected.addEdge("A", "C", 1.8);
             undirected.addEdge("B", "D", 4.7);
 
-            ShortestPathResult<String> result = undirected.dijkstraShortestPath("B", null);
+            AdjListGraph.SingleShortestPath<String> result = undirected.dijkstraShortestPath("B", null);
 
-            assertEquals(List.of("B", "A", "C"), result.getPathTo("C"));
-            assertEquals(4.15, result.getDistanceTo("C"), 0.001);
+            assertEquals(List.of("B", "A", "C"), result.pathTo("C"));
+            assertEquals(4.15, result.costTo("C"), 0.001);
 
-            assertEquals(List.of("B", "D"), result.getPathTo("D"));
-            assertEquals(4.7, result.getDistanceTo("D"), 0.001);
+            assertEquals(List.of("B", "D"), result.pathTo("D"));
+            assertEquals(4.7, result.costTo("D"), 0.001);
         }
 
         @Test
@@ -431,10 +413,10 @@ class AdjListGraphTest {
             undirected.addEdge("A", "C", 1.8);
             undirected.addEdge("B", "E", 4.6);
 
-            ShortestPathResult<String> result = undirected.dijkstraShortestPath("B", "A");
+            AdjListGraph.SingleShortestPath<String> result = undirected.dijkstraShortestPath("B", "A");
 
-            assertEquals(List.of("B", "A"), result.getPathTo("A"));
-            assertTrue(result.getPathTo("C").isEmpty(), "C should be skipped because A reached early exit first");
+            assertEquals(List.of("B", "A"), result.pathTo("A"));
+            assertTrue(result.pathTo("C").isEmpty(), "C should be skipped because A reached early exit first");
         }
 
         @Test
@@ -443,11 +425,11 @@ class AdjListGraphTest {
             undirected.addEdge("A", "B", 2.35);
             undirected.addVertex("C");
 
-            ShortestPathResult<String> result = undirected.dijkstraShortestPath("C", null);
+            AdjListGraph.SingleShortestPath<String> result = undirected.dijkstraShortestPath("C", null);
 
-            assertEquals(List.of("C"), result.getPathTo("C"));
-            assertEquals(0.0, result.getDistanceTo("C"), 0.001);
-            assertTrue(result.getPathTo("B").isEmpty());
+            assertEquals(List.of("C"), result.pathTo("C"));
+            assertEquals(0.0, result.costTo("C"), 0.001);
+            assertTrue(result.pathTo("B").isEmpty());
         }
     }
 
@@ -456,7 +438,7 @@ class AdjListGraphTest {
     class UnweightedSingleSourceShortestPathTests {
 
         @BeforeEach
-        void setupGraph() {
+        void setupUnweighted() {
             directed.addEdge("A", "B");
             directed.addEdge("A", "C");
             directed.addEdge("B", "D");
@@ -468,37 +450,37 @@ class AdjListGraphTest {
         @Test
         @DisplayName("Both algorithms match distance and path for reachable targets")
         void testFullTraversalParity() {
-            ShortestPathResult<String> bfs = directed.bfsShortestPath("A", null);
-            ShortestPathResult<String> dsp = directed.dijkstraShortestPath("A", null);
+            AdjListGraph.SingleShortestPath<String> bfs = directed.bfsShortestPath("A", null);
+            AdjListGraph.SingleShortestPath<String> dsp = directed.dijkstraShortestPath("A", null);
 
-            assertEquals(List.of("A", "B", "D", "E"), bfs.getPathTo("E"));
-            assertEquals(3.0, bfs.getDistanceTo("E"), 0.001);
+            assertEquals(List.of("A", "B", "D", "E"), bfs.pathTo("E"));
+            assertEquals(3.0, bfs.costTo("E"), 0.001);
 
-            assertEquals(List.of("A", "B", "D", "E"), dsp.getPathTo("E"));
-            assertEquals(3.0, dsp.getDistanceTo("E"), 0.001);
+            assertEquals(List.of("A", "B", "D", "E"), dsp.pathTo("E"));
+            assertEquals(3.0, dsp.costTo("E"), 0.001);
         }
 
         @Test
         @DisplayName("Both algorithms handle early exit gracefully")
         void testEarlyExitParity() {
-            ShortestPathResult<String> bfs = directed.bfsShortestPath("A", "D");
-            ShortestPathResult<String> dsp = directed.dijkstraShortestPath("A", "D");
+            AdjListGraph.SingleShortestPath<String> bfs = directed.bfsShortestPath("A", "D");
+            AdjListGraph.SingleShortestPath<String> dsp = directed.dijkstraShortestPath("A", "D");
 
-            assertTrue(bfs.getPathTo("E").isEmpty());
-            assertTrue(dsp.getPathTo("E").isEmpty());
+            assertTrue(bfs.pathTo("E").isEmpty());
+            assertTrue(dsp.pathTo("E").isEmpty());
         }
 
         @Test
         @DisplayName("Both algorithms report POSITIVE_INFINITY for disconnected vertices")
         void testUnreachableVertexParity() {
-            ShortestPathResult<String> bfs = directed.bfsShortestPath("C", "F");
-            ShortestPathResult<String> dsp = directed.dijkstraShortestPath("C", "F");
+            AdjListGraph.SingleShortestPath<String> bfs = directed.bfsShortestPath("C", "F");
+            AdjListGraph.SingleShortestPath<String> dsp = directed.dijkstraShortestPath("C", "F");
 
-            assertTrue(bfs.getPathTo("F").isEmpty());
-            assertEquals(Double.POSITIVE_INFINITY, bfs.getDistanceTo("F"));
+            assertTrue(bfs.pathTo("F").isEmpty());
+            assertEquals(Double.POSITIVE_INFINITY, bfs.costTo("F"));
 
-            assertTrue(dsp.getPathTo("F").isEmpty());
-            assertEquals(Double.POSITIVE_INFINITY, dsp.getDistanceTo("F"));
+            assertTrue(dsp.pathTo("F").isEmpty());
+            assertEquals(Double.POSITIVE_INFINITY, dsp.costTo("F"));
         }
     }
 
@@ -759,8 +741,8 @@ class AdjListGraphTest {
         Set<String> expectedVertices;
         int numVertices;
 
-        MinimumSpanningTree<String> kruskalMst;
-        MinimumSpanningTree<String> primMst;
+        MinimumSpanningTree<Double> kruskalMst;
+        MinimumSpanningTree<Double> primMst;
 
         @BeforeEach
         void setupEdges () {
@@ -776,11 +758,11 @@ class AdjListGraphTest {
             primMst = undirected.primMST();
         }
 
-        private void assertAcyclicMST(List<Edge> edges, int numVertices, String algorithm) {
+        private <E> void assertAcyclicMST(List<Edge<E>> edges, int numVertices, String algorithm) {
             DisjointSet dsu = new DisjointSet(numVertices);
             for (Edge edge : edges) {
-                int u = edge.getSourceId();
-                int v = edge.getTargetId();
+                int u = edge.sourceId();
+                int v = edge.targetId();
 
                 assertFalse(dsu.connected(u, v), algorithm + " output contains a cycle!");
                 dsu.union(u, v);
@@ -793,37 +775,37 @@ class AdjListGraphTest {
             directed.addEdge("A", "B");
             directed.addEdge("B", "C");
 
-            assertTrue(directed.kruskalMST().getEdges().isEmpty(), "Kruskal returns empty list for directed graph");
-            assertTrue(directed.primMST().getEdges().isEmpty(), "Prim returns empty list for directed graph");
+            assertTrue(directed.kruskalMST().edges().isEmpty(), "Kruskal returns empty list for directed graph");
+            assertTrue(directed.primMST().edges().isEmpty(), "Prim returns empty list for directed graph");
         }
 
         @Test
         @DisplayName("Rule #2: E = V - 1")
         void testEdgesEqualVMinus1() {
-            assertEquals(numVertices - 1, kruskalMst.getEdges().size(), "Kruskal edges count should be V - 1");
-            assertEquals(numVertices - 1, primMst.getEdges().size(), "Prim edges count should be V - 1");
+            assertEquals(numVertices - 1, kruskalMst.edges().size(), "Kruskal edges count should be V - 1");
+            assertEquals(numVertices - 1, primMst.edges().size(), "Prim edges count should be V - 1");
         }
 
         @Test
         @DisplayName("Rule #3: No cycle")
         void testNoCycle() {
-            assertAcyclicMST(kruskalMst.getEdges(), numVertices, "Kruskal contains no cycle");
-            assertAcyclicMST(primMst.getEdges(), numVertices, "Prim contains no cycle");
+            assertAcyclicMST(kruskalMst.edges(), numVertices, "Kruskal contains no cycle");
+            assertAcyclicMST(primMst.edges(), numVertices, "Prim contains no cycle");
         }
 
         @Test
         @DisplayName("Rule #4: All vertices are reachable")
         void testAllVerticesReachable() {
             Set<String> kruskalVisited = new HashSet<>();
-            for (Edge e : kruskalMst.getEdges()) {
-                kruskalVisited.add(undirected.getVertex(e.getSourceId()));
-                kruskalVisited.add(undirected.getVertex(e.getTargetId()));
+            for (Edge edge : kruskalMst.edges()) {
+                kruskalVisited.add(undirected.getVertex(edge.sourceId()));
+                kruskalVisited.add(undirected.getVertex(edge.targetId()));
             }
 
             Set<String> primVisited = new HashSet<>();
-            for (Edge e : primMst.getEdges()) {
-                primVisited.add(undirected.getVertex(e.getSourceId()));
-                primVisited.add(undirected.getVertex(e.getTargetId()));
+            for (Edge edge : primMst.edges()) {
+                primVisited.add(undirected.getVertex(edge.sourceId()));
+                primVisited.add(undirected.getVertex(edge.targetId()));
             }
 
             assertEquals(expectedVertices, kruskalVisited, "Kruskal should connect all vertices");
@@ -832,18 +814,18 @@ class AdjListGraphTest {
 
         @Test
         @DisplayName("MST total weight")
-        void testTotalWeight() {
+        void testTotalCost() {
             double expectedTotalWeight = 13.6 + 18.35 + 22.4; // 54.35
-            assertEquals(expectedTotalWeight, kruskalMst.getTotalWeight(), 0.001, "Kruskal total weight");
-            assertEquals(expectedTotalWeight, primMst.getTotalWeight(), 0.001, "Prim total weight");
+            assertEquals(expectedTotalWeight, kruskalMst.totalCost(), 0.001, "Kruskal total weight");
+            assertEquals(expectedTotalWeight, primMst.totalCost(), 0.001, "Prim total weight");
         }
     }
 
     @Nested
     @DisplayName("Minimum Spanning Forest: Kruskal vs Prim")
     class MinimumSpanningForestTest {
-        List<MinimumSpanningTree<String>> kruskalMsf;
-        List<MinimumSpanningTree<String>> primMsf;
+        List<MinimumSpanningTree<Double>> kruskalMsf;
+        List<MinimumSpanningTree<Double>> primMsf;
 
         @BeforeEach
         void setupEdges() {
@@ -868,8 +850,8 @@ class AdjListGraphTest {
         @Test
         @DisplayName("Both algorithms compute identical total weights across all spanning trees")
         void testTotalForestWeightParity() {
-            double kruskalTotal = kruskalMsf.stream().mapToDouble(MinimumSpanningTree::getTotalWeight).sum();
-            double primTotal = primMsf.stream().mapToDouble(MinimumSpanningTree::getTotalWeight).sum();
+            double kruskalTotal = kruskalMsf.stream().mapToDouble(MinimumSpanningTree::totalCost).sum();
+            double primTotal = primMsf.stream().mapToDouble(MinimumSpanningTree::totalCost).sum();
 
             assertEquals(39.0, kruskalTotal, 0.001, "Kruskal total forest weight: (22.2 + 16.8) = " +  kruskalTotal);
             assertEquals(39.0, primTotal, 0.001, "Prim total forest weight: (22.2 + 16.8) =  " + primTotal);
@@ -880,12 +862,12 @@ class AdjListGraphTest {
         @DisplayName("Both algorithms capture expected component weights independently of list order")
         void testIndividualComponentWeights() {
             List<Double> kruskalWeights = kruskalMsf.stream()
-                    .map(MinimumSpanningTree::getTotalWeight)
+                    .map(MinimumSpanningTree::totalCost)
                     .sorted()
                     .toList();
 
             List<Double> primWeights = primMsf.stream()
-                    .map(MinimumSpanningTree::getTotalWeight)
+                    .map(MinimumSpanningTree::totalCost)
                     .sorted()
                     .toList();
 
@@ -973,5 +955,49 @@ class AdjListGraphTest {
             assertFalse(directed.isBipartiteBFS());
             assertFalse(directed.isBipartiteDFS());
         }
+    }
+
+    @Test
+    @DisplayName("Routes Matrix")
+    void testRoutesMatrix() {
+        String[] poi = {"Depot", "I", "A", "S", "W", "R", "B", "J", "L", "Destination"};
+        double[][] distances = {
+                {0,	7.11, 8.58, 7.07, 13.11, 14.95, 15.81, 13.10, 11.61, 13.57},
+                {7.11, 0, 1.58, 7.61, 12.35, 13.52, 13.24, 11.76, 8.66, 11.49},
+                {8.58, 1.58, 0, 8.96, 13.28, 14.28, 13.75, 12.60, 9.29, 12.18},
+                {7.07, 7.61, 8.96, 0, 6.06, 7.87, 8.88, 6.03, 5.26, 6.61},
+                {13.11, 12.35, 13.28, 6.06, 0, 2.01, 4.00, 1.08, 4.52, 2.39},
+                {14.95, 13.52, 14.28, 7.87, 2.01, 0, 2.41, 1.87, 5.05, 2.17},
+                {15.81, 13.24, 13.75, 8.88, 4.00, 2.41, 0, 3.24, 4.62, 2.28},
+                {13.10, 11.76, 12.60, 6.03, 1.08, 1.87, 3.24, 0, 3.59, 1.34},
+                {11.61, 8.66, 9.29, 5.26, 4.52, 5.05, 4.62, 3.59, 0, 2.91},
+                {13.57, 11.49, 12.18, 6.61, 2.39, 2.17, 2.28, 1.34, 2.91, 0}
+        };
+
+        for (int i = 0; i < poi.length; i++) {
+            for (int j = 0; j < poi.length; j++) {
+                directed.addEdge(poi[i], poi[j], distances[i][j]);
+            }
+        }
+
+        for (int i = 0; i < poi.length; i++) {
+            IO.print(poi[i] + ": ");
+            for (int j = 0; j < poi.length; j++) {
+                IO.print(distances[i][j]);
+                if (j != poi.length - 1) {
+                    IO.print(" - ");
+                }
+            }
+            IO.println();
+        }
+
+        List<AdjListGraph.SingleShortestPath<String>> asp = new ArrayList<>();
+        for (int i = 0; i < poi.length; i++) {
+            AdjListGraph.SingleShortestPath<String> sssp = directed.dijkstraShortestPath(poi[i], null);
+            asp.add(sssp);
+        }
+
+        IO.print("\nPath from Depot to Destination: ");
+        IO.println(asp.get(0).pathTo("Destination"));
     }
 }

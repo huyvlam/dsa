@@ -2,19 +2,88 @@ package mygraph;
 
 import mydisjoint.DisjointSet;
 import myqueue.CircularArrayQueue;
-import myqueue.MyPriorityQueue;
 import mystack.ArrayListStack;
+import myqueue.MyPriorityQueue;
 
 import java.util.*;
+import java.util.function.ToDoubleFunction;
 
-public class AdjListGraph<T> {
-    // mapping structures
-    private final Map<T, Integer> vertexToId;
-    private final List<T> idToVertex;
+public class AdjListGraph<V, E> {
+
+    public record Edge<E>(
+            int sourceId,
+            int targetId,
+            E data
+    ) implements Comparable<Edge<E>> {
+        @Override
+        public int compareTo(Edge<E> other) {
+            double thisVal = ((Number) this.data).doubleValue();
+            double otherVal = ((Number) other.data).doubleValue();
+            return Double.compare(thisVal, otherVal);
+        }
+    }
+
+    public record RoadSegment(
+            double baseDistance,
+            double estimatedTime,
+            int trafficCongestionLevel
+    ) {}
+
+    private static class DijkstraSPCost implements Comparable<DijkstraSPCost> {
+        final int id;
+        final double cost;
+
+        DijkstraSPCost(int id, double cost) {
+            this.id = id;
+            this.cost = cost;
+        }
+
+        @Override
+        public int compareTo(DijkstraSPCost other) {
+            return Double.compare(this.cost, other.cost);
+        }
+    }
+
+    public static class SingleShortestPath<V> {
+        public final Map<V, Double> costs;
+        public final Map<V, V> parents;
+
+        public SingleShortestPath(Map<V, Double> costs, Map<V, V> parents) {
+            this.costs = costs;
+            this.parents = parents;
+        }
+
+        public double costTo(V target) {
+            return costs.getOrDefault(target, Double.POSITIVE_INFINITY);
+        }
+
+        public List<V> pathTo(V target) {
+            if (!costs.containsKey(target) || costs.get(target) == Double.POSITIVE_INFINITY) {
+                return Collections.emptyList();
+            }
+
+            LinkedList<V> path = new LinkedList<>();
+            V cur = target;
+
+            while (cur != null) {
+                path.addFirst(cur);
+                cur = parents.get(cur);
+            }
+
+            return path;
+        }
+    }
+
+    // map structures
+    private final Map<V, Integer> vertexToId;
+    private final List<V> idToVertex;
 
     // graph structures
-    private final List<List<Edge>> adjList;
+    private final List<List<Edge<E>>> adjList;
     private final boolean isDirected;
+
+
+    ToDoubleFunction<E> costExtractor = (edgeData -> ((Number) edgeData).doubleValue());
 
     public AdjListGraph(boolean isDirected) {
         this.isDirected = isDirected;
@@ -23,7 +92,7 @@ public class AdjListGraph<T> {
         this.adjList = new ArrayList<>();
     }
 
-    public int addVertex(T vertex) {
+    public int addVertex(V vertex) {
         if (vertexToId.containsKey(vertex)) {
             return vertexToId.get(vertex);
         }
@@ -36,46 +105,43 @@ public class AdjListGraph<T> {
         return id;
     }
 
-    public void addEdge(T u, T v) {
-        addEdge(u, v, 1);
+    public void addEdge(V u, V v) {
+        addEdge(u, v, (E) Double.valueOf(1.0));
     }
 
-    public void addEdge(T u, T v, double weight) {
+    public void addEdge(V u, V v, E data) {
         int uId = addVertex(u);
         int vId = addVertex(v);
 
-        adjList.get(uId).add(new Edge(uId, vId, weight));
+        adjList.get(uId).add(new Edge<>(uId, vId, data));
 
         if (!isDirected) {
-            adjList.get(vId).add(new Edge(vId, uId, weight));
+            adjList.get(vId).add(new Edge<>(vId, uId, data));
         }
     }
 
-    public int getId(T vertex) {
+    public int getId(V vertex) {
         return vertexToId.getOrDefault(vertex, -1);
     }
 
-    public T getVertex(int id) {
-        return idToVertex.get(id);
-    }
-
-    public List<Edge> getNeighbors(int id) {
-        if (id < 0 || id >= adjList.size()) {
-            return Collections.emptyList();
+    public V getVertex(int id) {
+        if (id < 0 || id >= idToVertex.size()) {
+            throw new IndexOutOfBoundsException("Invalid vertex ID: " + id);
         }
-        return adjList.get(id);
+        return idToVertex.get(id);
     }
 
     /*
      *  BFS traverse all connected vertices from a starting point
      */
-    public List<T> bfs(T startVertex) {
-        int startId = getId(startVertex);
+    public List<V> bfs(V start) {
+        int startId = getId(start);
+
         if (startId < 0 || startId >= adjList.size()) {
             return Collections.emptyList();
         }
 
-        List<T> result = new ArrayList<>();
+        List<V> result = new ArrayList<>();
         int n = idToVertex.size();
         boolean[] visited = new boolean[n];
         CircularArrayQueue<Integer> queue = new CircularArrayQueue<>(n);
@@ -84,15 +150,15 @@ public class AdjListGraph<T> {
         visited[startId] = true;
 
         while (!queue.isEmpty()) {
-            int curId = queue.poll();
-            result.add(idToVertex.get(curId));
+            int u = queue.poll();
+            result.add(idToVertex.get(u));
 
-            for (Edge edge : adjList.get(curId)) {
-                int neighborId = edge.getTargetId();
+            for (Edge<E> edge : adjList.get(u)) {
+                int v = edge.targetId();
 
-                if (!visited[neighborId]) {
-                    queue.offer(neighborId);
-                    visited[neighborId] = true;
+                if (!visited[v]) {
+                    queue.offer(v);
+                    visited[v] = true;
                 }
             }
         }
@@ -104,15 +170,16 @@ public class AdjListGraph<T> {
      *  DFS Iterative traverse all vertices from a starting vertex
      *  (optimized method to avoid stack overflow error on large graph)
      */
-    public List<T> dfsIterative(T startVertex) {
-        int startId = getId(startVertex);
+    public List<V> dfsIterative(V start) {
+        int startId = getId(start);
+
         if (startId < 0 || startId >= adjList.size()) {
             return Collections.emptyList();
         }
 
         int n = idToVertex.size();
         boolean[] visited = new boolean[n];
-        List<T> result = new ArrayList<>();
+        List<V> result = new ArrayList<>();
 
         ArrayDeque<Integer> stack = new ArrayDeque<>(n);
         stack.push(startId);
@@ -124,11 +191,12 @@ public class AdjListGraph<T> {
                 visited[u] = true;
                 result.add(idToVertex.get(u));
 
-                List<Edge> neighbors = adjList.get(u);
+                List<Edge<E>> adjacents = adjList.get(u);
 
                 // Process neighbors in reverse order so the first is on top of the stack
-                for (int i = neighbors.size() - 1; i >= 0; i--) {
-                    int v = neighbors.get(i).getTargetId();
+                for (int i = adjacents.size() - 1; i >= 0; i--) {
+                    int v = adjacents.get(i).targetId();
+
                     if (!visited[v]) {
                         stack.push(v);
                     }
@@ -143,13 +211,14 @@ public class AdjListGraph<T> {
      *  DFS Recursive traverse all connected vertices from a starting point
      *  (standard DFS method using recurring call stack)
      */
-    public List<T> dfsRecursive(T startVertex) {
-        int startId = getId(startVertex);
+    public List<V> dfsRecursive(V start) {
+        int startId = getId(start);
+
         if (startId < 0 || startId >= adjList.size()) {
             return Collections.emptyList();
         }
 
-        List<T> result = new ArrayList<>();
+        List<V> result = new ArrayList<>();
         boolean[] visited = new boolean[idToVertex.size()];
 
         dfsPreorder(startId, visited, result);
@@ -160,15 +229,15 @@ public class AdjListGraph<T> {
     /*
      *  DFS Recursive using Preorder
      */
-    private void dfsPreorder(int id, boolean[] visited, List<T> result) {
+    private void dfsPreorder(int id, boolean[] visited, List<V> result) {
         visited[id] = true;
         result.add(idToVertex.get(id));
 
-        for (Edge edge : adjList.get(id)) {
-            int neighborId = edge.getTargetId();
+        for (Edge<E> edge : adjList.get(id)) {
+            int v = edge.targetId();
 
-            if (!visited[neighborId]) {
-                dfsPreorder(neighborId, visited, result);
+            if (!visited[v]) {
+                dfsPreorder(v, visited, result);
             }
         }
     }
@@ -176,7 +245,7 @@ public class AdjListGraph<T> {
     /*
      *  Connected Components
      */
-    public List<List<T>> connectedComponents() {
+    public List<List<V>> connectedComponents() {
         if (isDirected) {
             return stronglyConnectedComponents();
         }
@@ -186,38 +255,39 @@ public class AdjListGraph<T> {
     /*
      *  Connected Components in undirected graph using BFS
      */
-    private List<List<T>> connectedComponentsUndirected() {
+    private List<List<V>> connectedComponentsUndirected() {
         if (isDirected) {
             return Collections.emptyList();
         }
 
         int n = idToVertex.size();
+
         if (n == 0) {
             return Collections.emptyList();
         }
 
         boolean[] visited = new boolean[n];
-        List<List<T>> result = new ArrayList<>();
+        List<List<V>> result = new ArrayList<>();
 
         // Loop thru all vertices
         for (int i = 0; i < n; i++) {
             if (!visited[i]) {
-                List<T> component = new ArrayList<>();
+                List<V> component = new ArrayList<>();
                 CircularArrayQueue<Integer> queue = new CircularArrayQueue<>(n);
 
                 queue.offer(i);
                 visited[i] = true;
 
                 while (!queue.isEmpty()) {
-                    int curId = queue.poll();
-                    component.add(idToVertex.get(curId));
+                    int u = queue.poll();
+                    component.add(idToVertex.get(u));
 
-                    for (Edge edge : adjList.get(curId)) {
-                        int neighborId = edge.getTargetId();
+                    for (Edge<E> edge : adjList.get(u)) {
+                        int v = edge.targetId();
 
-                        if (!visited[neighborId]) {
-                            queue.offer(neighborId);
-                            visited[neighborId] = true;
+                        if (!visited[v]) {
+                            queue.offer(v);
+                            visited[v] = true;
                         }
                     }
                 }
@@ -251,12 +321,13 @@ public class AdjListGraph<T> {
      *     If vertex is unvisited in the transposed graph, DFS its depth.
      *     All vertices reached during Pass 2 belong to the same SCC.
      */
-    private List<List<T>> stronglyConnectedComponents() {
+    private List<List<V>> stronglyConnectedComponents() {
         if (!isDirected) {
             return Collections.emptyList();
         }
 
         int n = idToVertex.size();
+
         if (n == 0) {
             return Collections.emptyList();
         }
@@ -276,14 +347,14 @@ public class AdjListGraph<T> {
 
         // Pass 2: process nodes in reverse topo order
         Arrays.fill(visited, false);
-        List<List<T>> result = new ArrayList<>();
+        List<List<V>> result = new ArrayList<>();
 
         // Pop vertices one-by-one from finish stack and build component
         while (!finishStack.empty()) {
             int u = finishStack.pop();
 
             if (!visited[u]) {
-                List<T> component = new ArrayList<>();
+                List<V> component = new ArrayList<>();
                 // Second DFS on unvisited vertex
                 buildComponent(u, visited, transposeAdj, component);
 
@@ -301,8 +372,8 @@ public class AdjListGraph<T> {
         visited[u] = true;
 
         // Loop thru all neighbors
-        for (Edge edge : adjList.get(u)) {
-            int v = edge.getTargetId();
+        for (Edge<E> edge : adjList.get(u)) {
+            int v = edge.targetId();
 
             // Continue DFS each unvisited neighbor recursively
             if (!visited[v]) {
@@ -325,7 +396,7 @@ public class AdjListGraph<T> {
         for (int u = 0; u < n; u++) {
             // Reverse the adjacency
             for (Edge edge : adjList.get(u)) {
-                int v = edge.getTargetId();
+                int v = edge.targetId();
                 // U -> V becomes V -> U
                 reverseAdj.get(v).add(u);
             }
@@ -335,15 +406,15 @@ public class AdjListGraph<T> {
     }
 
     // DFS Pass 2 - Component Extraction
-    private void buildComponent(int u, boolean[] visited, List<List<Integer>> tranposedAdj, List<T> component) {
+    private void buildComponent(int u, boolean[] visited, List<List<Integer>> tranposedAdj, List<V> component) {
         // Mark vertex as visited
         visited[u] = true;
         // Add vertex to the component
         component.add(idToVertex.get(u));
 
-        for (int adj : tranposedAdj.get(u)) {
-            if (!visited[adj]) {
-                buildComponent(adj, visited, tranposedAdj, component);
+        for (int v : tranposedAdj.get(u)) {
+            if (!visited[v]) {
+                buildComponent(v, visited, tranposedAdj, component);
             }
         }
     }
@@ -364,10 +435,6 @@ public class AdjListGraph<T> {
         }
 
         int n = idToVertex.size();
-        if (n <= 1) {
-            return false;
-        }
-
         // States: 0 = UNVISITED, 1 = VISITING, 2 = VISITED
         int[] state = new int[n];
 
@@ -387,31 +454,31 @@ public class AdjListGraph<T> {
     /*
      *  Directed cyclic graph using DFS
      */
-    private boolean dfsCycleDirected(int id, int[] state) {
+    private boolean dfsCycleDirected(int u, int[] state) {
         // Set the current vertex to VISITING state
-        state[id] = 1;
+        state[u] = 1;
 
         // Loop thru all neighbors and check
-        for (Edge edge : adjList.get(id)) {
-            int neighborId = edge.getTargetId();
+        for (Edge<E> edge : adjList.get(u)) {
+            int v = edge.targetId();
 
             // If neighbor is UNVISITED, we continue traversing the depth
-            if (state[neighborId] == 0) {
+            if (state[v] == 0) {
                 // If a cycle is detected, stop and return true immediately
-                if (dfsCycleDirected(neighborId, state)) {
+                if (dfsCycleDirected(v, state)) {
                     return true;
                 }
 
             // If vertex is in VISITING state, yet we encounter it again
             // Then the path is looping
-            } else if (state[neighborId] == 1) {
+            } else if (state[v] == 1) {
                 // We return true for cyclic path
                 return true;
             }
         }
 
         // We mark the current vertex as VISITED
-        state[id] = 2;
+        state[u] = 2;
         return false;
     }
 
@@ -424,10 +491,6 @@ public class AdjListGraph<T> {
         }
 
         int n = idToVertex.size();
-        if (n <= 1) {
-            return false;
-        }
-
         boolean[] visited = new boolean[n];
 
         // Loop thru every unvisited vertex and dfs down its path
@@ -450,8 +513,8 @@ public class AdjListGraph<T> {
         visited[currentId] = true;
 
         // Loop thru its neighbors and check
-        for (Edge edge : adjList.get(currentId)) {
-            int neighborId = edge.getTargetId();
+        for (Edge<E> edge : adjList.get(currentId)) {
+            int neighborId = edge.targetId();
 
             // If neighbor is unvisited, we continue traversing the depth
             if (!visited[neighborId]) {
@@ -472,19 +535,8 @@ public class AdjListGraph<T> {
         return false;
     }
 
-    private static class DijkstraSPNode implements Comparable<DijkstraSPNode> {
-        final int id;
-        final double distance;
-
-        DijkstraSPNode(int id, double distance) {
-            this.id = id;
-            this.distance = distance;
-        }
-
-        @Override
-        public int compareTo(DijkstraSPNode other) {
-            return Double.compare(this.distance, other.distance);
-        }
+    public SingleShortestPath<V> dijkstraShortestPath(V start, V end) {
+        return dijkstraShortestPath(start, end, costExtractor);
     }
 
     /*
@@ -492,44 +544,47 @@ public class AdjListGraph<T> {
      *
      *  startVertex:    the search starts here
      *  endVertex:      (optional) if provided, the search stops here
-     *  @return:        1. paths from source to all reachable vertices
-     *                  2. path from source to end vertex (if provided)
+     *  @return:        1. paths from sourceId to all reachable vertices
+     *                  2. path from sourceId to end vertex (if provided)
      */
-    public ShortestPathResult<T> dijkstraShortestPath(T startVertex, T endVertex) {
-        int n = idToVertex.size();
+    public SingleShortestPath<V> dijkstraShortestPath(V start, V end, ToDoubleFunction<E> extractor) {
+        if (start == null) {
+            throw new IllegalArgumentException("Start vertex cannot be null");
+        }
 
-        // Start traversal at this vertex
-        int startId = vertexToId.getOrDefault(startVertex, -1);
-        if (startId < 0 || startId >= n) {
+        // Start our traversal at this point
+        int startId = vertexToId.getOrDefault(start, -1);
+        // If end vertex is present, exit our search early here
+        int endId = (end != null) ? vertexToId.getOrDefault(end, -1) : -1;
+
+        int n = idToVertex.size();
+        // Boundary check
+        if (startId < 0 || endId >= n) {
             return null;
         }
 
-        // End vertex stop the search as soon as it is found
-        int endId = (endVertex != null) ? vertexToId.getOrDefault(endVertex, -1) : -1;
-
-        // Track the shortest distance from the start to every other vertex
-        double[] distances = new double[n];
-        Arrays.fill(distances, Double.POSITIVE_INFINITY);
+        // Track the smallest weight from the start to every other vertex
+        double[] minCosts = new double[n];
+        Arrays.fill(minCosts, Double.POSITIVE_INFINITY);
 
         // Track the parent (incoming vertex) of each edge along the path
-        int[] parent = new int[n];
-        Arrays.fill(parent, -1);
+        int[] prevNodes = new int[n];
+        Arrays.fill(prevNodes, -1);
 
-        // Set the start vertex distance to 0
-        distances[startId] = 0;
+        // Set the start vertex weight to 0
+        minCosts[startId] = 0;
 
-        // MinHeap store hop edges (outgoing vertex and smallest computed distance)
-        PriorityQueue<DijkstraSPNode> minPQ = new PriorityQueue<>();
+        // MinHeap store hop edges (outgoing vertex and smallest computed weight)
+        PriorityQueue<DijkstraSPCost> minPQ = new PriorityQueue<>();
 
-        // We initialize min-heap w/ the start vertex and a distance of 0
-        minPQ.offer(new DijkstraSPNode(startId, 0));
+        // We initialize min-heap w/ the start vertex and a weight of 0
+        minPQ.offer(new DijkstraSPCost(startId, 0));
 
         // Min-heap maintains hop edges order by distance
         while (!minPQ.isEmpty()) {
-            // Process the hop edge w/ smallest distance first
-            DijkstraSPNode cur = minPQ.poll();
+            // Process the hop edge w/ smallest weight first
+            DijkstraSPCost cur = minPQ.poll();
             int u = cur.id; // incoming vertex
-            double d = cur.distance; // distance
 
             // Early exit if end vertex is found
             if (endId != -1 && u == endId) {
@@ -537,44 +592,48 @@ public class AdjListGraph<T> {
             }
 
             // If incoming distance is bigger than previously computed distance, we skip the calculation
-            if (d > distances[u]) continue;
+            if (cur.cost > minCosts[u]) continue;
 
             // Loop thru every neighbor to compute distance
-            for (Edge edge : adjList.get(u)) {
-                int v = edge.getTargetId(); // outgoing vertex
-                double weight = edge.getWeight(); // weight
+            for (Edge<E> edge : adjList.get(u)) {
+                // Outgoing vertex
+                int v = edge.targetId();
+                // Edge weight
+                double edgeCost = extractor.applyAsDouble((E) edge.data());
+                // Newly computed weight
+                double newCost = minCosts[u] + edgeCost;
 
-                // We add the outgoing edge weight to the computed distance of incoming vertex
+                // We add the outgoing edge edgeWeight to the computed distance of incoming vertex
                 // If the new sum is less than the previously computed distance of outgoing vertex
-                if (distances[u] + weight < distances[v]) {
+                if (newCost < minCosts[v]) {
                     // We update outgoing distance with the new sum
-                    distances[v] = distances[u] + weight;
+                    minCosts[v] = newCost;
                     // We set the parent of outgoing vertex (v) to incoming vertex (u)
-                    parent[v] = u;
+                    prevNodes[v] = u;
                     // We add the new data to min-heap
-                    minPQ.offer(new DijkstraSPNode(v, distances[v]));
+                    minPQ.offer(new DijkstraSPCost(v, newCost));
                 }
             }
         }
 
         // Convert the final dist[], parent[] to ShortestPath for path reconstruction
-        return formatShortestPathResult(distances, parent);
+        return formatShortestPath(minCosts, prevNodes);
     }
 
-    private ShortestPathResult<T> formatShortestPathResult(double[] dist, int[] parent) {
-        Map<T, Double> distances = new HashMap<>();
-        Map<T, T> parentNodes = new HashMap<>();
+    private SingleShortestPath<V> formatShortestPath(double[] minWeights, int[] prevNodes) {
+        Map<V, Double> costs = new HashMap<>();
+        Map<V, V> parents = new HashMap<>();
 
-        for (int i = 0; i < parent.length; i++) {
-            distances.put(idToVertex.get(i), dist[i]);
+        for (int i = 0; i < prevNodes.length; i++) {
+            costs.put(idToVertex.get(i), minWeights[i]);
 
-            int parentId = parent[i];
+            int parentId = prevNodes[i];
             if (parentId != -1) {
-                parentNodes.put(idToVertex.get(i), idToVertex.get(parentId));
+                parents.put(idToVertex.get(i), idToVertex.get(parentId));
             }
         }
 
-        return new ShortestPathResult<>(distances, parentNodes);
+        return new SingleShortestPath<>(costs, parents);
     }
 
     /*
@@ -582,36 +641,40 @@ public class AdjListGraph<T> {
      *
      *  startVertex:    the search starts here
      *  endVertex:      (optional) if provided, the search stops here
-     *  @return:        1. paths from source to all reachable vertices
-     *                  2. path from source to end vertex (if provided)
+     *  @return:        1. paths from sourceId to all reachable vertices
+     *                  2. path from sourceId to end vertex (if provided)
      */
-    public ShortestPathResult<T> bfsShortestPath(T startVertex, T endVertex) {
-        int n = idToVertex.size();
-
-        // We start traversal at this start vertex
-        int startId = vertexToId.getOrDefault(startVertex, -1);
-        if (startId < 0 || startId >= n) {
-            return null;
+    public SingleShortestPath<V> bfsShortestPath(V start, V end) {
+        if (start == null) {
+            throw new IllegalArgumentException("Start vertex cannot be null");
         }
 
-        // We stop traversing when this end vertex is reached
-        int endId = (endVertex != null) ? vertexToId.getOrDefault(endVertex, -1) : -1;
+        // Start our traversal at this point
+        int startId = vertexToId.getOrDefault(start, -1);
+        // If end vertex is present, exit our search early here
+        int endId = (end != null) ? vertexToId.getOrDefault(end, -1) : -1;
+
+        int n = idToVertex.size();
+        // Boundary check
+        if (startId < 0 || endId >= n) {
+            return null;
+        }
 
         // Track visited vertices
         boolean[] visited = new boolean[n];
 
         // Track edge hop distances
-        double[] dist = new double[n];
-        Arrays.fill(dist, Double.POSITIVE_INFINITY);
+        double[] costs = new double[n];
+        Arrays.fill(costs, Double.POSITIVE_INFINITY);
 
         // Track where each vertex comes from
-        int[] parent = new int[n];
-        Arrays.fill(parent, -1);
+        int[] prevNodes = new int[n];
+        Arrays.fill(prevNodes, -1);
 
         // Queue processes vertices in the order they were pushed
         CircularArrayQueue<Integer> queue = new CircularArrayQueue<>(n);
 
-        dist[startId] = 0; // Set distance of start vertex to 0
+        costs[startId] = 0; // Set distance of start vertex to 0
         visited[startId] = true; // Mark start vertex as visited
         queue.offer(startId); // Push start vertex into queue and begin processing
 
@@ -619,18 +682,18 @@ public class AdjListGraph<T> {
             int u = queue.poll();
 
             // Loop thru all neighbors and process each
-            for (Edge edge : adjList.get(u)) {
-                int v = edge.getTargetId();
+            for (Edge<E> edge : adjList.get(u)) {
+                int v = edge.targetId();
 
                 // If neighbor is not yet visited, we proceed
                 if (!visited[v]) {
                     visited[v] = true; // Mark neighbor as visited
-                    parent[v] = u; // Update where this neighbor comes from
-                    dist[v] = dist[u] + 1; // Distance is optional for unweighted graph (but we keep it consistent)
+                    prevNodes[v] = u; // Update where this neighbor comes from
+                    costs[v] = costs[u] + 1; // Distance is optional for unweighted graph (but we keep it consistent)
 
                     // Early exit if end vertex is reached
                     if (v == endId) {
-                        return formatShortestPathResult(dist, parent);
+                        return formatShortestPath(costs, prevNodes);
                     }
 
                     queue.offer(v); // Push the neighbor into queue to precess
@@ -638,30 +701,33 @@ public class AdjListGraph<T> {
             }
         }
 
-        return formatShortestPathResult(dist, parent);
+        return formatShortestPath(costs, prevNodes);
     }
 
+    public double[][] allPairsShortestPath() {
+        return allPairsShortestPath(costExtractor);
+    }
     /*
      *  Floyd-Warshall All Pairs Shortest Path
      *
      *  @desc: compute the shortest distance between every pair of vertices in a graph
      */
-    public double[][] allPairsShortestPath() {
+    public double[][] allPairsShortestPath(ToDoubleFunction<E> extractor) {
         int n = idToVertex.size();
-        double[][] dist = new double[n][n];
+        double[][] costMatrix = new double[n][n];
 
         // Initialize matrix
         for (int i = 0; i < n; i++) {
-            Arrays.fill(dist[i], Double.POSITIVE_INFINITY);
-            dist[i][i] = 0.0;
+            Arrays.fill(costMatrix[i], Double.POSITIVE_INFINITY);
+            costMatrix[i][i] = 0.0;
         }
 
         // Populate dist w/ direct edge weights
         for (int u = 0; u < n; u++) {
-            for (Edge edge : adjList.get(u)) {
-                int v = edge.getTargetId();
+            for (Edge<E> edge : adjList.get(u)) {
+                int v = edge.targetId();
                 // In case of parallel edges, use min weight
-                dist[u][v] = Math.min(dist[u][v], edge.getWeight());
+                costMatrix[u][v] = Math.min(costMatrix[u][v], extractor.applyAsDouble(edge.data()));
             }
         }
 
@@ -671,11 +737,11 @@ public class AdjListGraph<T> {
             for (int i = 0; i < n; i++) {
                 // Destination vertex
                 for (int j = 0; j < n; j++) {
-                    if (dist[i][k] != Double.POSITIVE_INFINITY && dist[k][j] != Double.POSITIVE_INFINITY) {
-                        if (dist[i][k] + dist[k][j] < dist[i][j]) {
+                    if (costMatrix[i][k] != Double.POSITIVE_INFINITY && costMatrix[k][j] != Double.POSITIVE_INFINITY) {
+                        if (costMatrix[i][k] + costMatrix[k][j] < costMatrix[i][j]) {
                             // If intermediate (i -> k -> j) is shorter than direct (i -> j)
                             // then we update dist[i][j] w/ the shorter distance
-                            dist[i][j] = dist[i][k] + dist[k][j];
+                            costMatrix[i][j] = costMatrix[i][k] + costMatrix[k][j];
                         }
                     }
                 }
@@ -684,12 +750,12 @@ public class AdjListGraph<T> {
 
         // Check for negative weight cycles
         for (int i = 0; i < n; i++) {
-            if (dist[i][i] < 0) {
+            if (costMatrix[i][i] < 0) {
                 throw new IllegalStateException("Graph contains a negative weight cycle.");
             }
         }
 
-        return dist;
+        return costMatrix;
     }
 
     /*
@@ -702,7 +768,7 @@ public class AdjListGraph<T> {
      *  4. Topo order must have the exact same number of vertices
      *  5. Graph can have more than one topo orders
      */
-    public List<T> dfsTopologicalSort() {
+    public List<V> dfsTopologicalSort() {
         if (!isDirected || hasCycle()) {
             return Collections.emptyList();
         }
@@ -728,7 +794,7 @@ public class AdjListGraph<T> {
             return Collections.emptyList();
         }
 
-        List<T> result = new ArrayList<>();
+        List<V> result = new ArrayList<>();
 
         // Pop vertices from stack to create a reverse postorder
         while (!stack.empty()) {
@@ -746,8 +812,8 @@ public class AdjListGraph<T> {
         visited[curId] = true;
 
         // Loop thru the vertex's neighbors
-        for (Edge edge : adjList.get(curId)) {
-            int neighborId = edge.getTargetId();
+        for (Edge<E> edge : adjList.get(curId)) {
+            int neighborId = edge.targetId();
 
             // If neighbor is unvisited, we continue traversing recursively
             if (!visited[neighborId]) {
@@ -767,7 +833,7 @@ public class AdjListGraph<T> {
      *  1. Count incoming dependencies (in-degrees) for each vertex.
      *  2. Immediately process vertex with zero in-degree (no dependencies).
      */
-    public List<T> kahnTopologicalSort() {
+    public List<V> kahnTopologicalSort() {
         if (!isDirected) {
             return Collections.emptyList();
         }
@@ -779,8 +845,8 @@ public class AdjListGraph<T> {
         // 1. Count the in-degrees for each vertex
         for (int i = 0; i < n; i++) {
             // All adjacent nodes have incoming dependency
-            for (Edge edge : adjList.get(i)) {
-                int neighborId = edge.getTargetId();
+            for (Edge<E> edge : adjList.get(i)) {
+                int neighborId = edge.targetId();
                 // We increment the in-degrees of each neighbor
                 inDegrees[neighborId]++;
             }
@@ -795,7 +861,7 @@ public class AdjListGraph<T> {
             }
         }
 
-        List<T> result = new ArrayList<>();
+        List<V> result = new ArrayList<>();
 
         // BFS traversal
         while (!queue.isEmpty()) {
@@ -806,8 +872,8 @@ public class AdjListGraph<T> {
             result.add(idToVertex.get(curId));
 
             // 3. Visit all neighbors
-            for (Edge edge : adjList.get(curId)) {
-                int neighborId = edge.getTargetId();
+            for (Edge<E> edge : adjList.get(curId)) {
+                int neighborId = edge.targetId();
 
                 // The incoming edge is resolved
                 // We decrement the in-degrees of each neighbor
@@ -829,6 +895,15 @@ public class AdjListGraph<T> {
         return result;
     }
 
+    public record MinimumSpanningTree<E>(
+            double totalCost,
+            List<Edge<E>> edges
+    ) {}
+
+    public MinimumSpanningTree<E> kruskalMST() {
+        return kruskalMST(costExtractor);
+    }
+
     /*
      *  Kruskal's MST count edges
      *
@@ -838,36 +913,44 @@ public class AdjListGraph<T> {
      *  3. MST is acyclic
      *  4. MST fully connects all vertices
      */
-    public MinimumSpanningTree<T> kruskalMST() {
-        List<MinimumSpanningTree<T>> msf = kruskalMSF();
+    public MinimumSpanningTree<E> kruskalMST(ToDoubleFunction<E> extractor) {
+        List<MinimumSpanningTree<E>> msf = kruskalMSF(extractor);
         int n = idToVertex.size();
 
         // Safely check if msf contains exactly one tree that spans all vertices (n - 1 edges)
-        if (msf.size() != 1 || msf.getFirst().getEdges().size() != n - 1) {
+        if (msf.size() != 1 || msf.getFirst().edges().size() != n - 1) {
             return new MinimumSpanningTree<>(0, Collections.emptyList());
         }
 
         return msf.getFirst();
     }
 
+    public List<MinimumSpanningTree<E>> kruskalMSF() {
+        return kruskalMSF(costExtractor);
+    }
+
     /*
      *  Kruskal's Minimum Spanning Forest: Span all disconnected components and create subgraph for each
      */
-    public List<MinimumSpanningTree<T>> kruskalMSF() {
+    public List<MinimumSpanningTree<E>> kruskalMSF(ToDoubleFunction<E> extractor) {
         // Ensure the graph is undirected
         if (isDirected) {
             return Collections.emptyList();
         }
 
         int n = idToVertex.size();
-        MyPriorityQueue<Edge> minHeap = new MyPriorityQueue<>(n);
+        MyPriorityQueue<Edge<E>> minHeap = new MyPriorityQueue<>(n, (a, b) -> {
+            double costA = extractor.applyAsDouble(a.data());
+            double costB = extractor.applyAsDouble(b.data());
+            return Double.compare(costA, costB);
+        });
 
         // Span all vertices to check isolated components (spanning forest)
         for (int u = 0; u < n; u++) {
             // Collect unique edges
-            for (Edge edge : adjList.get(u)) {
-                // Ensure we only add an edge to min-heap once
-                if (u < edge.getTargetId()) {
+            for (Edge<E> edge : adjList.get(u)) {
+                // Ensure we add each edge only once
+                if (u < edge.targetId()) {
                     minHeap.offer(edge);
                 }
             }
@@ -876,18 +959,18 @@ public class AdjListGraph<T> {
         // Group components into sets of connected vertices
         DisjointSet ds = new DisjointSet(n);
         // Store the edges that have been processed
-        List<Edge> msEdges = new ArrayList<>();
+        List<Edge<E>> msEdges = new ArrayList<>();
 
         // Process unique edges in weight order
         while (!minHeap.isEmpty()) {
             // Process the edge with the least weight first
-            Edge minEdge = minHeap.poll();
-            int u = minEdge.getTargetId();
-            int v = minEdge.getSourceId();
+            Edge<E> minEdge = minHeap.poll();
+            int u = minEdge.targetId();
+            int v = minEdge.sourceId();
 
-            // Check if the vertices are not in the same set
+            // Ensure the two vertices are not in the same set
             if (!ds.connected(u, v)) {
-                // We merge both vertices into a set
+                // We put both vertices into the same set
                 ds.union(u, v);
                 // Save the edge so we can create component map later
                 msEdges.add(minEdge);
@@ -895,105 +978,117 @@ public class AdjListGraph<T> {
         }
 
         // Group edges by their root vertex (group leader)
-        Map<Integer, List<Edge>> componentMap = new HashMap<>();
+        Map<Integer, List<Edge<E>>> componentMap = new HashMap<>();
 
-        for (Edge msEdge : msEdges) {
-            int root = ds.find(msEdge.getSourceId());
+        for (Edge<E> msEdge : msEdges) {
+            int root = ds.find(msEdge.sourceId());
 
             // We put edges in the same set under their root vertex
             componentMap.computeIfAbsent(root, k -> new ArrayList<>()).add(msEdge);
         }
 
         // Generate spanning forest from the component map
-        List<MinimumSpanningTree<T>> msf = new ArrayList<>();
+        List<MinimumSpanningTree<E>> msf = new ArrayList<>();
 
-        for (List<Edge> componentEdges : componentMap.values()) {
-            double totalWeight = componentEdges.stream().mapToDouble(Edge::getWeight).sum();
-            msf.add(new MinimumSpanningTree<>(totalWeight, componentEdges));
+        for (List<Edge<E>> componentEdges : componentMap.values()) {
+            double totalCost = componentEdges.stream().mapToDouble(componentEdge -> extractor.applyAsDouble(componentEdge.data())).sum();
+            msf.add(new MinimumSpanningTree<E>(totalCost, componentEdges));
         }
 
         return msf;
     }
 
-    /*
-     *  Prim's MST count vertices/nodes
-     *
-     *  MST Rules:
-     *  1. Only undirected and fully connected graph
-     *  2. Edges = V - 1, the number of edges must be exactly one less than vertices
-     *  3. MST is acyclic
-     *  4. MST fully connects all vertices
-     */
-    public MinimumSpanningTree<T> primMST() {
-        List<MinimumSpanningTree<T>> msf = primMSF();
+    public MinimumSpanningTree<E> primMST() {
+        return primMST(costExtractor);
+    }
+
+//    /*
+//     *  Prim's MST count vertices/nodes
+//     *
+//     *  MST Rules:
+//     *  1. Only undirected and fully connected graph
+//     *  2. Edges = V - 1, the number of edges must be exactly one less than vertices
+//     *  3. MST is acyclic
+//     *  4. MST fully connects all vertices
+//     */
+    public MinimumSpanningTree<E> primMST(ToDoubleFunction<E> extractor) {
+        List<MinimumSpanningTree<E>> msf = primMSF();
         int n = idToVertex.size();
 
         // Safely check if msf contains exactly one tree that spans all vertices (n - 1 edges)
-        if (msf.size() != 1 || msf.getFirst().getEdges().size() != n - 1) {
+        if (msf.size() != 1 || msf.getFirst().edges().size() != n - 1) {
             return new MinimumSpanningTree<>(0, Collections.emptyList());
         }
 
         return msf.getFirst();
     }
 
-    public List<MinimumSpanningTree<T>> primMSF() {
+    public List<MinimumSpanningTree<E>> primMSF() {
+        return primMSF(costExtractor);
+    }
+
+    public List<MinimumSpanningTree<E>> primMSF(ToDoubleFunction<E> extractor) {
         // Ensure the graph is undirected
         if (isDirected) {
             return Collections.emptyList();
         }
 
         int n = idToVertex.size();
-        List<MinimumSpanningTree<T>> msf = new ArrayList<>();
+        List<MinimumSpanningTree<E>> msf = new ArrayList<>();
         boolean[] visited = new boolean[n];
 
         // For spanning forest, we iterate all vertices
-        for (int i = 0; i < n; i++) {
+        for (int u = 0; u < n; u++) {
             // 1. Start at any vertex for spanning tree
-            if (!visited[i]) {
+            if (!visited[u]) {
                 // 2. Mark vertex as visited
-                visited[i] = true;
+                visited[u] = true;
 
-                MyPriorityQueue<Edge> minHeap = new MyPriorityQueue<>(n);
+                MyPriorityQueue<Edge<E>> minHeap = new MyPriorityQueue<>(n, (a, b) -> {
+                    double costA = extractor.applyAsDouble(a.data());
+                    double costB = extractor.applyAsDouble(b.data());
+                    return Double.compare(costA, costB);
+                });
 
-                // 3. Collect outgoing edges for this vertex
-                for (Edge outerEdge : adjList.get(i)) {
+                // 3. Collect all outgoing edges for this vertex
+                for (Edge<E> outerEdge : adjList.get(u)) {
                     minHeap.offer(outerEdge);
                 }
 
-                // Store edges that have been processed
-                List<Edge> msEdges = new ArrayList<>();
-                double totalWeight = 0;
+                // Store all connected edges of the component
+                List<Edge<E>> componentEdges = new ArrayList<>();
+                double totalCost = 0;
 
                 // 4. Greedy loop process the edges in weight order
                 while (!minHeap.isEmpty()) {
                     // Process the edge w/ the least weight
-                    Edge minEdge = minHeap.poll();
-                    int v = minEdge.getTargetId();
+                    Edge<E> minEdge = minHeap.poll();
+                    int v = minEdge.targetId();
 
-                    // Skip if we already visited the target
+                    // Skip the rest if we already visited this vertex
                     if (visited[v]) {
                         continue;
                     }
 
-                    // Mark target as visited
+                    // Mark vertex as visited
                     visited[v] = true;
                     // Save the edge so we can create MST later
-                    msEdges.add(minEdge);
+                    componentEdges.add(minEdge);
                     // Accumulate MST total weight
-                    totalWeight += minEdge.getWeight();
+                    totalCost += extractor.applyAsDouble(minEdge.data());
 
                     // We continue DFS down the tree
-                    for (Edge expandEdge : adjList.get(v)) {
-                        // We add expand edge to min-heap only if the target is not yet visited
-                        if (!visited[expandEdge.getTargetId()]) {
+                    for (Edge<E> expandEdge : adjList.get(v)) {
+                        // We add expand edge to min-heap only if the targetId is not yet visited
+                        if (!visited[expandEdge.targetId()]) {
                             minHeap.offer(expandEdge);
                         }
                     }
                 }
 
                 // Generate MST only if it is valid (contain edges)
-                if (!msEdges.isEmpty()) {
-                    msf.add(new MinimumSpanningTree<>(totalWeight, msEdges));
+                if (!componentEdges.isEmpty()) {
+                    msf.add(new MinimumSpanningTree<>(totalCost, componentEdges));
                 }
             }
         }
@@ -1030,8 +1125,8 @@ public class AdjListGraph<T> {
             while (!queue.isEmpty()) {
                 int u = queue.poll();
 
-                for (Edge edge : adjList.get(u)) {
-                    int v = edge.getTargetId();
+                for (Edge<E> edge : adjList.get(u)) {
+                    int v = edge.targetId();
 
                     if (colors[v] == 0) {
                         // Adjacent is uncolored, we assign a color opposite of parent
@@ -1079,10 +1174,9 @@ public class AdjListGraph<T> {
      *  @return: true if parent & adjacent are same color
      */
     private boolean areSameColor(int u, int[] colors) {
-
-        // Loop thru adjacents
-        for (Edge edge : adjList.get(u)) {
-            int v = edge.getTargetId();
+        // Loop thru adjacents and assign color
+        for (Edge<E> edge : adjList.get(u)) {
+            int v = edge.targetId();
 
             if (colors[v] == 0) {
                 colors[v] = -colors[u];
