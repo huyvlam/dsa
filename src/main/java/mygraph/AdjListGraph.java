@@ -17,9 +17,7 @@ public class AdjListGraph<V, E> {
     ) implements Comparable<Edge<E>> {
         @Override
         public int compareTo(Edge<E> other) {
-            double thisVal = ((Number) this.data).doubleValue();
-            double otherVal = ((Number) other.data).doubleValue();
-            return Double.compare(thisVal, otherVal);
+            return Double.compare(((Number) this.data).doubleValue(), ((Number) other.data).doubleValue());
         }
     }
 
@@ -82,8 +80,7 @@ public class AdjListGraph<V, E> {
     private final List<List<Edge<E>>> adjList;
     private final boolean isDirected;
 
-
-    ToDoubleFunction<E> costExtractor = (edgeData -> ((Number) edgeData).doubleValue());
+    private final ToDoubleFunction<E> costExtractor = (edgeData -> ((Number) edgeData).doubleValue());
 
     public AdjListGraph(boolean isDirected) {
         this.isDirected = isDirected;
@@ -1097,11 +1094,12 @@ public class AdjListGraph<V, E> {
     }
 
     /*
-     *  Separate the vertices into 2 sets where:
-     *  1. nodes of the same set do not connect to each other
-     *  2. nodes of one set connect only to nodes in other set
+     *  Bipartite rules:
+     *  1.  Vertices can be separated into 2 different sets
+     *  2.  Vertices of same set cannot connect to each other
+     *  3.  A vertex can only connect to another vertex from other set
      *
-     *  @return: true if 2 separate sets can be created, false otherwise
+     *  @return: true if two separate sets can be created, false otherwise
      */
     public boolean isBipartiteBFS() {
         if (isDirected) {

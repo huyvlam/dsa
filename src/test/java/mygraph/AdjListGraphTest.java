@@ -956,48 +956,4 @@ class AdjListGraphTest {
             assertFalse(directed.isBipartiteDFS());
         }
     }
-
-    @Test
-    @DisplayName("Routes Matrix")
-    void testRoutesMatrix() {
-        String[] poi = {"Depot", "I", "A", "S", "W", "R", "B", "J", "L", "Destination"};
-        double[][] distances = {
-                {0,	7.11, 8.58, 7.07, 13.11, 14.95, 15.81, 13.10, 11.61, 13.57},
-                {7.11, 0, 1.58, 7.61, 12.35, 13.52, 13.24, 11.76, 8.66, 11.49},
-                {8.58, 1.58, 0, 8.96, 13.28, 14.28, 13.75, 12.60, 9.29, 12.18},
-                {7.07, 7.61, 8.96, 0, 6.06, 7.87, 8.88, 6.03, 5.26, 6.61},
-                {13.11, 12.35, 13.28, 6.06, 0, 2.01, 4.00, 1.08, 4.52, 2.39},
-                {14.95, 13.52, 14.28, 7.87, 2.01, 0, 2.41, 1.87, 5.05, 2.17},
-                {15.81, 13.24, 13.75, 8.88, 4.00, 2.41, 0, 3.24, 4.62, 2.28},
-                {13.10, 11.76, 12.60, 6.03, 1.08, 1.87, 3.24, 0, 3.59, 1.34},
-                {11.61, 8.66, 9.29, 5.26, 4.52, 5.05, 4.62, 3.59, 0, 2.91},
-                {13.57, 11.49, 12.18, 6.61, 2.39, 2.17, 2.28, 1.34, 2.91, 0}
-        };
-
-        for (int i = 0; i < poi.length; i++) {
-            for (int j = 0; j < poi.length; j++) {
-                directed.addEdge(poi[i], poi[j], distances[i][j]);
-            }
-        }
-
-        for (int i = 0; i < poi.length; i++) {
-            IO.print(poi[i] + ": ");
-            for (int j = 0; j < poi.length; j++) {
-                IO.print(distances[i][j]);
-                if (j != poi.length - 1) {
-                    IO.print(" - ");
-                }
-            }
-            IO.println();
-        }
-
-        List<AdjListGraph.SingleShortestPath<String>> asp = new ArrayList<>();
-        for (int i = 0; i < poi.length; i++) {
-            AdjListGraph.SingleShortestPath<String> sssp = directed.dijkstraShortestPath(poi[i], null);
-            asp.add(sssp);
-        }
-
-        IO.print("\nPath from Depot to Destination: ");
-        IO.println(asp.get(0).pathTo("Destination"));
-    }
 }
