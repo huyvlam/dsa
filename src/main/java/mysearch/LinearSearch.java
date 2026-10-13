@@ -42,6 +42,10 @@ public class LinearSearch {
         return -1;
     }
 
+    public record Pair<T>(
+            T min, T max
+    ) {}
+
     /**
      * Search for min/max elements in the unsorted array
      *
@@ -58,41 +62,45 @@ public class LinearSearch {
         int n = hi - lo + 1;
 
         Comparator<? super E> safeComp = ComparatorUtil.nullsLastComparator(comp);
-        Pair<E> result = new Pair<>();
+        E min = null;
+        E max = null;
         int i;
 
         // Initialize min/max
         if (n % 2 == 0) { // if number of elements are even
             if (safeComp.compare(arr[lo], arr[lo + 1]) > 0) {
-                result.max = arr[lo];
-                result.min = arr[lo + 1];
+                min = arr[lo + 1];
+                max = arr[lo];
             } else {
-                result.max = arr[lo + 1];
-                result.min = arr[lo];
+                min = arr[lo];
+                max = arr[lo + 1];
             }
             i = lo + 2;
         } else {
-            result.max = arr[lo];
-            result.min = arr[lo];
+            min = max = arr[lo];
             i = lo + 1;
         }
 
         // compare in pair
         while (i < n - 1) {
             if (safeComp.compare(arr[i], arr[i + 1]) > 0) {
-                if (safeComp.compare(arr[i], result.max) > 0)
-                    result.max = arr[i];
-                if (safeComp.compare(arr[i+ 1], result.min) < 0)
-                    result.min = arr[i + 1];
+                if (safeComp.compare(arr[i], max) > 0) {
+                    max = arr[i];
+                }
+                if (safeComp.compare(arr[i+ 1], min) < 0) {
+                    min = arr[i + 1];
+                }
             } else {
-                if (safeComp.compare(arr[i + 1], result.max) > 0)
-                    result.max = arr[i + 1];
-                if (safeComp.compare(arr[i], result.min) < 0)
-                    result.min = arr[i];
+                if (safeComp.compare(arr[i + 1], max) > 0) {
+                    max = arr[i + 1];
+                }
+                if (safeComp.compare(arr[i], min) < 0) {
+                    min = arr[i];
+                }
             }
             i += 2;
         }
 
-        return result;
+        return new Pair<>(min, max);
     }
 }

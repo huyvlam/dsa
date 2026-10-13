@@ -25,26 +25,26 @@ class LinearSearchTest {
                 new Person("Oro",40),
                 new Person("Niko",19)};
 
-        arrI = new Integer[15];
+        arrI = new Integer[5];
         ArrayUtil.fillRandomNumbers(arrI, 100);
-        arrI[5] = -5;
-        arrI[13] = 200;
+        arrI[2] = -5;
+        arrI[1] = 200;
     }
 
     @Test
     @DisplayName("Should find min/max elements in the given array")
     void testFindMinMax() {
-        Pair<Integer> natural = LinearSearch.findMinMax(arrI, 0, arrI.length - 1, null);
+        LinearSearch.Pair<Integer> natural = LinearSearch.findMinMax(arrI, 0, arrI.length - 1, null);
 
         assertNotNull(natural);
-        assertEquals(-5, natural.min);
-        assertEquals(200, natural.max);
+        assertEquals(-5, natural.min());
+        assertEquals(200, natural.max());
 
-        Pair<Person> custom = LinearSearch.findMinMax(arrP, 0, arrP.length - 1, customComp);
+        LinearSearch.Pair<Person> custom = LinearSearch.findMinMax(arrP, 0, arrP.length - 1, customComp);
 
         assertNotNull(custom);
-        assertEquals("Hera", custom.min.name);
-        assertEquals("Rumi", custom.max.name);
+        assertEquals("Hera", custom.min().name);
+        assertEquals("Rumi", custom.max().name);
     }
 
     @Test
