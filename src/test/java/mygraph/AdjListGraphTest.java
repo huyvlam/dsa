@@ -2,6 +2,7 @@ package mygraph;
 
 import mydisjoint.DisjointSet;
 import mygraph.AdjListGraph.*;
+import myassertions.MyAssertions;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -20,6 +21,12 @@ class AdjListGraphTest {
     void setUp() {
         directed = new AdjListGraph<>(true);
         undirected = new AdjListGraph<>(false);
+    }
+
+    @Nested
+    @DisplayName("Cost Extractor")
+    class CostExtractorTest {
+
     }
 
     @Nested
@@ -605,15 +612,6 @@ class AdjListGraphTest {
         }
     }
 
-    private static <T> void assertBefore(List<T> list, T first, T second) {
-        int index1 = list.indexOf(first);
-        int index2 = list.indexOf(second);
-
-        if (index1 == -1 || index2 == -1 || index1 >= index2) {
-            throw new AssertionError("Dependency violation: " + first + " should appear before " + second);
-        }
-    }
-
     @Nested
     @DisplayName("Topological Sort: DFS vs Kahn's BFS")
     class TopologicalSortTests {
@@ -650,17 +648,17 @@ class AdjListGraphTest {
 
             List<String> kahnOrder = directed.kahnTopologicalSort();
 
-            assertBefore(kahnOrder, "A", "B");
-            assertBefore(kahnOrder, "A", "C");
-            assertBefore(kahnOrder, "B", "C");
-            assertBefore(kahnOrder, "C", "D");
+            MyAssertions.assertBefore(kahnOrder, "A", "B");
+            MyAssertions.assertBefore(kahnOrder, "A", "C");
+            MyAssertions.assertBefore(kahnOrder, "B", "C");
+            MyAssertions.assertBefore(kahnOrder, "C", "D");
 
             List<String> dfsOrder = directed.dfsTopologicalSort();
 
-            assertBefore(dfsOrder, "A", "B");
-            assertBefore(dfsOrder, "A", "C");
-            assertBefore(dfsOrder, "B", "C");
-            assertBefore(dfsOrder, "C", "D");
+            MyAssertions.assertBefore(dfsOrder, "A", "B");
+            MyAssertions.assertBefore(dfsOrder, "A", "C");
+            MyAssertions.assertBefore(dfsOrder, "B", "C");
+            MyAssertions.assertBefore(dfsOrder, "C", "D");
         }
 
         @Test
@@ -700,8 +698,8 @@ class AdjListGraphTest {
             assertEquals(3, result.size());
 
             // C is processed after A, B
-            assertBefore(result, "A", "C");
-            assertBefore(result, "B", "C");
+            MyAssertions.assertBefore(result, "A", "C");
+            MyAssertions.assertBefore(result, "B", "C");
         }
 
         @Test

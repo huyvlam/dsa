@@ -1098,6 +1098,7 @@ public class AdjListGraph<V, E> {
      *  1.  Vertices can be separated into 2 different sets
      *  2.  Vertices of same set cannot connect to each other
      *  3.  A vertex can only connect to another vertex from other set
+     *  4.  Undirected only
      *
      *  @return: true if two separate sets can be created, false otherwise
      */
@@ -1116,7 +1117,7 @@ public class AdjListGraph<V, E> {
             if (colors[i] != 0) continue;
 
             CircularArrayQueue<Integer> queue = new CircularArrayQueue<>(n);
-            // Assign a color to parent vertex
+            // Assign a color to current vertex
             colors[i] = 1;
             queue.offer(i);
 
@@ -1127,11 +1128,11 @@ public class AdjListGraph<V, E> {
                     int v = edge.targetId();
 
                     if (colors[v] == 0) {
-                        // Adjacent is uncolored, we assign a color opposite of parent
+                        // Adjacent is uncolored, we assign the opposite color
                         colors[v] = -colors[u];
                         queue.offer(v);
                     } else if (colors[v] == colors[u]) {
-                        // Parent and adjacent have same color, it's a conflict
+                        // Parent and adjacent are same color, it's a conflict
                         return false;
                     }
                 }
@@ -1157,7 +1158,7 @@ public class AdjListGraph<V, E> {
             // Assign a color to parent vertex
             colors[i] = 1;
             // Check if vertex and its neighbors are same color
-            if (areSameColor(i, colors)) {
+            if (checkSameColor(i, colors)) {
                 // Parent & adjacent are same color, graph is not bipartite
                 return false;
             }
@@ -1167,11 +1168,11 @@ public class AdjListGraph<V, E> {
     }
 
     /*
-     *  Compare the color of a vertex against its neighbors
+     *  Compare the color of a vertex against its adjacents
      *
      *  @return: true if parent & adjacent are same color
      */
-    private boolean areSameColor(int u, int[] colors) {
+    private boolean checkSameColor(int u, int[] colors) {
         // Loop thru adjacents and assign color
         for (Edge<E> edge : adjList.get(u)) {
             int v = edge.targetId();
@@ -1179,7 +1180,7 @@ public class AdjListGraph<V, E> {
             if (colors[v] == 0) {
                 colors[v] = -colors[u];
                 // Adjacent is uncolored, we check recursively w/ color opposite of parent
-                if (areSameColor(v, colors)) {
+                if (checkSameColor(v, colors)) {
                     // Conflict found, we stop the task
                     return true;
                 }
