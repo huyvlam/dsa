@@ -128,6 +128,12 @@ public class AdjListGraph<V, E> {
         return idToVertex.get(id);
     }
 
+
+    /*
+     ** TRAVERSAL
+     */
+
+
     /*
      *  BFS traverse all connected vertices from a starting point
      */
@@ -239,9 +245,12 @@ public class AdjListGraph<V, E> {
         }
     }
 
+
     /*
-     *  Connected Components
+     ** CONNECTED COMPONENTS
      */
+
+
     public List<List<V>> connectedComponents() {
         if (isDirected) {
             return stronglyConnectedComponents();
@@ -250,7 +259,7 @@ public class AdjListGraph<V, E> {
     }
 
     /*
-     *  Connected Components in undirected graph using BFS
+     *  Connected Components in undirected graph (BFS)
      */
     private List<List<V>> connectedComponentsUndirected() {
         if (isDirected) {
@@ -416,6 +425,12 @@ public class AdjListGraph<V, E> {
         }
     }
 
+
+    /*
+     ** GRAPH CYCLE
+     */
+
+
     public boolean hasCycle() {
         if (isDirected) {
             return hasCycleDirected();
@@ -424,7 +439,7 @@ public class AdjListGraph<V, E> {
     }
 
     /*
-     *  Directed Cyclic Graph check for loops in a directed graph
+     *  Cycle in Directed Graph
      */
     private boolean hasCycleDirected() {
         if (!isDirected) {
@@ -448,9 +463,6 @@ public class AdjListGraph<V, E> {
         return false;
     }
 
-    /*
-     *  Directed cyclic graph using DFS
-     */
     private boolean dfsCycleDirected(int u, int[] state) {
         // Set the current vertex to VISITING state
         state[u] = 1;
@@ -480,7 +492,7 @@ public class AdjListGraph<V, E> {
     }
 
     /*
-     *  Undirected Cyclic Graph checks for loops in undirected graph
+     *  Cycle in Undirected Graph
      */
     private boolean hasCycleUndirected() {
         if (isDirected) {
@@ -532,12 +544,19 @@ public class AdjListGraph<V, E> {
         return false;
     }
 
+
+    /*
+     ** SINGLE SOURCE SHORTEST PATH
+     *  @desc: Shortest paths from a single source to all reachable vertices
+     */
+
+
     public SingleShortestPath<V> dijkstraShortestPath(V start, V end) {
         return dijkstraShortestPath(start, end, costExtractor);
     }
 
     /*
-     *  Dijkstra's DFS Shortest Path for both weighted/unweighted graph
+     *  Dijkstra's Shortest Path (DFS)
      *
      *  startVertex:    the search starts here
      *  endVertex:      (optional) if provided, the search stops here
@@ -634,7 +653,7 @@ public class AdjListGraph<V, E> {
     }
 
     /*
-     *  BFS Shortest Path for unweighted graph only
+     *  BFS Shortest Path (unweighted only)
      *
      *  startVertex:    the search starts here
      *  endVertex:      (optional) if provided, the search stops here
@@ -701,13 +720,19 @@ public class AdjListGraph<V, E> {
         return formatShortestPath(costs, prevNodes);
     }
 
+
+    /*
+     ** ALL PAIRS SHORTEST PATH
+     *  @desc: Compute the shortest distance between every pair of vertices in a graph
+     */
+
+
     public double[][] allPairsShortestPath() {
         return allPairsShortestPath(costExtractor);
     }
+
     /*
      *  Floyd-Warshall All Pairs Shortest Path
-     *
-     *  @desc: compute the shortest distance between every pair of vertices in a graph
      */
     public double[][] allPairsShortestPath(ToDoubleFunction<E> extractor) {
         int n = idToVertex.size();
@@ -755,15 +780,20 @@ public class AdjListGraph<V, E> {
         return costMatrix;
     }
 
+
     /*
-     * DFS Topological Sort: Linear ordering of vertices
-     *
-     * Rules:
+     ** TOPOLOGICAL SORT
+     *  @desc: Linear Order of Vertices
      *  1. Directed graph only
      *  2. No loop nor cycle
      *  3. Vertex is pushed to stack after we reach the bottom (no more adjacent nodes)
      *  4. Topo order must have the exact same number of vertices
      *  5. Graph can have more than one topo orders
+     */
+
+
+    /*
+     *  DFS Topological Sort
      */
     public List<V> dfsTopologicalSort() {
         if (!isDirected || hasCycle()) {
@@ -802,7 +832,7 @@ public class AdjListGraph<V, E> {
     }
 
     /*
-     *  Topological Sort using Postorder DFS
+     *  Postorder DFS Topological Sort
      */
     private void dfsTopologicalSort(int curId, boolean[] visited, ArrayListStack<Integer> stack) {
         // Mark the vertex as visited
@@ -824,9 +854,7 @@ public class AdjListGraph<V, E> {
     }
 
     /*
-     * Kahn's Topological Sort using BFS
-     *
-     * Rules:
+     *  Kahn's Topological Sort (BFS)
      *  1. Count incoming dependencies (in-degrees) for each vertex.
      *  2. Immediately process vertex with zero in-degree (no dependencies).
      */
@@ -892,6 +920,16 @@ public class AdjListGraph<V, E> {
         return result;
     }
 
+
+    /*
+     ** MINIMUM SPANNING TREE/FOREST
+     *  1. Only undirected and fully connected graph
+     *  2. Edges = V - 1, the number of edges must be exactly one less than vertices
+     *  3. MST is acyclic
+     *  4. MST fully connects all vertices
+     */
+
+
     public record MinimumSpanningTree<E>(
             double totalCost,
             List<Edge<E>> edges
@@ -902,13 +940,7 @@ public class AdjListGraph<V, E> {
     }
 
     /*
-     *  Kruskal's MST count edges
-     *
-     *  MST Rules:
-     *  1. Only undirected and fully connected graph
-     *  2. Edges = V - 1, the number of edges must be exactly one less than vertices
-     *  3. MST is acyclic
-     *  4. MST fully connects all vertices
+     *  Kruskal's Minimum Spanning Tree (count edges)
      */
     public MinimumSpanningTree<E> kruskalMST(ToDoubleFunction<E> extractor) {
         List<MinimumSpanningTree<E>> msf = kruskalMSF(extractor);
@@ -927,7 +959,7 @@ public class AdjListGraph<V, E> {
     }
 
     /*
-     *  Kruskal's Minimum Spanning Forest: Span all disconnected components and create subgraph for each
+     *  Kruskal's Minimum Spanning Forest - Span all disconnected components and create subgraph for each
      */
     public List<MinimumSpanningTree<E>> kruskalMSF(ToDoubleFunction<E> extractor) {
         // Ensure the graph is undirected
@@ -999,15 +1031,9 @@ public class AdjListGraph<V, E> {
         return primMST(costExtractor);
     }
 
-//    /*
-//     *  Prim's MST count vertices/nodes
-//     *
-//     *  MST Rules:
-//     *  1. Only undirected and fully connected graph
-//     *  2. Edges = V - 1, the number of edges must be exactly one less than vertices
-//     *  3. MST is acyclic
-//     *  4. MST fully connects all vertices
-//     */
+    /*
+     *  Prim's Minimum Spanning Tree (count vertices)
+     */
     public MinimumSpanningTree<E> primMST(ToDoubleFunction<E> extractor) {
         List<MinimumSpanningTree<E>> msf = primMSF();
         int n = idToVertex.size();
@@ -1024,6 +1050,9 @@ public class AdjListGraph<V, E> {
         return primMSF(costExtractor);
     }
 
+    /*
+     *  Prim's Minimum Spanning Forest
+     */
     public List<MinimumSpanningTree<E>> primMSF(ToDoubleFunction<E> extractor) {
         // Ensure the graph is undirected
         if (isDirected) {
@@ -1093,13 +1122,18 @@ public class AdjListGraph<V, E> {
         return msf;
     }
 
+
     /*
-     *  Bipartite rules:
+     ** BIPARTITE
      *  1.  Vertices can be separated into 2 different sets
      *  2.  Vertices of same set cannot connect to each other
      *  3.  A vertex can only connect to another vertex from other set
      *  4.  Undirected only
-     *
+     */
+
+
+    /*
+     *  Check is the vertices can be separated into 2 distinct sets
      *  @return: true if two separate sets can be created, false otherwise
      */
     public boolean isBipartiteBFS() {
