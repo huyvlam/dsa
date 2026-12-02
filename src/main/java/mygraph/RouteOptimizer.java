@@ -1,24 +1,17 @@
+/**
+ *  Route Optimizer
+ *  @desc: generates optimal route from a list depot, stops, and destination
+ */
+
 package mygraph;
 
 
+import java.time.Duration;
 import java.time.LocalTime;
 import java.util.*;
 import java.util.function.ToDoubleFunction;
 
 public class RouteOptimizer<V, E> {
-    public enum StopType { PICKUP, DROPOFF }
-
-    public record PassengerStop(
-            String id,
-            String name,
-            StopType type,
-            int requiredCapacity,    // e.g., 1 ambulatory, 1 wheelchair
-            LocalTime windowStart,   // Earliest pickup time
-            LocalTime windowEnd,     // Latest pickup time
-            int serviceDuration,
-            boolean wheelchair
-    ) {}
-
     private final V[] poi; // all points of interest on the route
     private final E[][] costMatrix; // complete cost matrix of all permutations
     private final ToDoubleFunction<E> costExtractor;

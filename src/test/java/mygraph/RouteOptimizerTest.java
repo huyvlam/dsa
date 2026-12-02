@@ -83,27 +83,27 @@ class RouteOptimizerTest {
     @Test
     @DisplayName("Should seamlessly work when V is PassengerStop domain object")
     void testPassengerStopDomainObjects() {
-        RouteOptimizer.PassengerStop psDepot = new RouteOptimizer.PassengerStop(
-                "DEPOT", "Main Garage", RouteOptimizer.StopType.PICKUP, 0,
-                LocalTime.of(7, 0), LocalTime.of(8, 0), 0, false
+        ParatransitScheduler.PassengerStop psDepot = new ParatransitScheduler.PassengerStop(
+                "DEPOT", "TO PROGRAM", "Main Garage", ParatransitScheduler.StopType.PICKUP, 0, 0,
+                LocalTime.of(7, 0), LocalTime.of(8, 0), 0
         );
 
-        RouteOptimizer.PassengerStop psStopA = new RouteOptimizer.PassengerStop(
-                "P1", "Alice", RouteOptimizer.StopType.PICKUP, 1,
-                LocalTime.of(8, 0), LocalTime.of(8, 30), 5, true
+        ParatransitScheduler.PassengerStop psStopA = new ParatransitScheduler.PassengerStop(
+                "P1", "TO PROGRAM", "Alice", ParatransitScheduler.StopType.PICKUP, 1, 0,
+                LocalTime.of(8, 0), LocalTime.of(8, 30), 5
         );
 
-        RouteOptimizer.PassengerStop psStopB = new RouteOptimizer.PassengerStop(
-                "P2", "Bob", RouteOptimizer.StopType.PICKUP, 1,
-                LocalTime.of(8, 15), LocalTime.of(8, 45), 3, false
+        ParatransitScheduler.PassengerStop psStopB = new ParatransitScheduler.PassengerStop(
+                "P2", "TO PROGRAM", "Bob", ParatransitScheduler.StopType.PICKUP, 1, 0,
+                LocalTime.of(8, 15), LocalTime.of(8, 45), 3
         );
 
-        RouteOptimizer.PassengerStop psDestination = new RouteOptimizer.PassengerStop(
-                "GARAGE", "End Shift Garage", RouteOptimizer.StopType.DROPOFF, 0,
-                LocalTime.of(17, 0), LocalTime.of(18, 0), 0, false
+        ParatransitScheduler.PassengerStop psDestination = new ParatransitScheduler.PassengerStop(
+                "DESTINATION", "TO PROGRAM", "ACRC Program", ParatransitScheduler.StopType.DROPOFF, 0, 0,
+                LocalTime.of(17, 0), LocalTime.of(18, 0), 0
         );
 
-        RouteOptimizer.PassengerStop[] poi = {psDepot, psStopA, psStopB, psDestination};
+        ParatransitScheduler.PassengerStop[] poi = {psDepot, psStopA, psStopB, psDestination};
 
         Double[][] travelTimes = {
                 { 0.0, 15.0, 30.0, 45.0},
@@ -112,10 +112,10 @@ class RouteOptimizerTest {
                 {45.0, 25.0, 15.0,  0.0}
         };
 
-        RouteOptimizer<RouteOptimizer.PassengerStop, Double> optimizer =
+        RouteOptimizer<ParatransitScheduler.PassengerStop, Double> optimizer =
                 new RouteOptimizer<>(poi, travelTimes);
 
-        List<RouteOptimizer.PassengerStop> route = optimizer.generateRoute(psDepot, psDestination);
+        List<ParatransitScheduler.PassengerStop> route = optimizer.generateRoute(psDepot, psDestination);
 
         // Expected: psDepot -> psStopA (15m) -> psStopB (10m) -> psDestination (15m)
         assertEquals(4, route.size());
