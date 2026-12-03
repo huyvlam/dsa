@@ -18,9 +18,9 @@ public class ParatransitScheduler<E> {
             int wheelchairSpots,     // 1 for wheelchair passenger, 0 otherwise
             LocalTime windowStart,   // Earliest allowed service start
             LocalTime windowEnd,     // Latest allowed arrival (deadline)
-//            int maxRideDurationMins, // Maximum on-board time per passenger
             int serviceDurationMins // Minutes required to load/unload
     ) {}
+//    TODO: add 'int maxRideDurationMins' to PassengerStop to specify a check on passenger MaximumRideTime (MRT). This addition will couple with modifying while greedy loop to look ahead for MRT constraints
 
     public record StopSchedule(
             PassengerStop stop,
@@ -119,6 +119,10 @@ public class ParatransitScheduler<E> {
                         continue;
                     }
                 }
+
+//                TODO: Maximum Ride Time look-ahead check. Before scoring this candidate, compute candidate departure and ensure:
+//                 for every trip in pickedUpTrips, if (candidateDeparture + driveTime(candidateId, dropoffId) - pickupTime) > maxRideDurationMins then disqualify the candidate
+
 
                 // 3. Project arrival & evaluate time-window heuristic score
                 double driveMins = driveTimeExtractor.applyAsDouble(costMatrix[curId][candidateId]);
