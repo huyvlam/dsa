@@ -120,8 +120,8 @@ public class ParatransitScheduler<E> {
                     }
                 }
 
-//                TODO: Maximum Ride Time look-ahead check. Before scoring this candidate, compute candidate departure and ensure:
-//                 for every trip in pickedUpTrips, if (candidateDeparture + driveTime(candidateId, dropoffId) - pickupTime) > maxRideDurationMins then disqualify the candidate
+//                TODO: Maximum Ride Time look-ahead check. Before scoring this candidate, compute candidate departure and ensure for every trip in pickedUpTrips
+//                 if (candidateDeparture + driveTime(candidateId, dropoffId) - pickupTime) > maxRideDurationMins then disqualify the candidate
 
 
                 // 3. Project arrival & evaluate time-window heuristic score
@@ -197,6 +197,8 @@ public class ParatransitScheduler<E> {
 
         totalDrive += finalDrive;
         totalLate += finalLate;
+
+        // Adding the end depot to complete the itinerary
         itinerary.add(new StopSchedule(endDepot, finalArrival, finalArrival, 0, finalLate, curAmbulatory, curWheelchair));
 
         return new ScheduledRoute(itinerary, totalDrive, totalWait, totalLate, totalLate == 0);
