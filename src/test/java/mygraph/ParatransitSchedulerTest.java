@@ -31,16 +31,16 @@ class ParatransitSchedulerTest {
             var endDepot   = createDepot("D2", LocalTime.of(7, 0), LocalTime.of(18, 0));
 
             // Dropoff is only 2 mins from depot, while pickup is 15 mins away
-            var pickup = new ParatransitScheduler.PassengerStop(
+            var alicePickup = new ParatransitScheduler.PassengerStop(
                     "P1", "TRIP-A", "Alice", ParatransitScheduler.StopType.PICKUP,
                     1, 0, LocalTime.of(7, 30), LocalTime.of(8, 0), 5
             );
-            var dropoff = new ParatransitScheduler.PassengerStop(
+            var aliceDropoff = new ParatransitScheduler.PassengerStop(
                     "P2", "TRIP-A", "Alice", ParatransitScheduler.StopType.DROPOFF,
                     1, 0, LocalTime.of(7, 45), LocalTime.of(8, 30), 3
             );
 
-            ParatransitScheduler.PassengerStop[] stops = {startDepot, pickup, dropoff, endDepot};
+            ParatransitScheduler.PassengerStop[] stops = {startDepot, alicePickup, aliceDropoff, endDepot};
             Double[][] matrix = {
                     { 0.0, 15.0,  2.0, 20.0}, // startDepot -> dropoff is 2m, pickup is 15m
                     {15.0,  0.0, 10.0, 15.0}, // pickup -> dropoff is 10m
@@ -57,8 +57,8 @@ class ParatransitSchedulerTest {
             List<ParatransitScheduler.StopSchedule> itinerary = result.itinerary();
             assertEquals(4, itinerary.size());
             assertEquals(startDepot, itinerary.get(0).stop());
-            assertEquals(pickup, itinerary.get(1).stop());
-            assertEquals(dropoff, itinerary.get(2).stop());
+            assertEquals(alicePickup, itinerary.get(1).stop());
+            assertEquals(aliceDropoff, itinerary.get(2).stop());
             assertEquals(endDepot, itinerary.get(3).stop());
 
             // Clock check: 07:15 + 15m drive = 07:30 arrival + 5m load = 07:35 depart
@@ -76,7 +76,7 @@ class ParatransitSchedulerTest {
         @DisplayName("Should calculate wait time when arriving before windowStart")
         void testEarlyArrivalWaitTime() {
             var startDepot = createDepot("D1", LocalTime.of(7, 0), LocalTime.of(18, 0));
-            var endDepot   = createDepot("D2", LocalTime.of(7, 0), LocalTime.of(18, 0));
+            var endDepot = createDepot("D2", LocalTime.of(7, 0), LocalTime.of(18, 0));
 
             var bobPickup = new ParatransitScheduler.PassengerStop(
                     "P1", "TRIP-B", "Bob", ParatransitScheduler.StopType.PICKUP,
@@ -96,7 +96,7 @@ class ParatransitSchedulerTest {
             };
 
             var scheduler = new ParatransitScheduler<>(stops, matrix);
-            // Leave depot at 07:40 -> arrive at 07:50 (10 mins early for 08:00 window)
+            // Leave start depot @ 07:40 -> arrive @ 07:50 -> pickup start @ 08:00 -> 10 mins early
             var result = scheduler.generateSchedule(startDepot, endDepot, LocalTime.of(7, 40), 4, 2);
 
             assertTrue(result.isFeasible());
@@ -134,7 +134,7 @@ class ParatransitSchedulerTest {
             };
 
             var scheduler = new ParatransitScheduler<>(stops, matrix);
-            // Leave at 08:00 -> 25m drive -> arrives at 08:25 (15 mins past 08:10 windowEnd)
+            // Leave start depot @ 08:00 -> 25m drive -> arrives @ 08:25 -> pickup ends @ 8:10 -> 15 mins late
             var result = scheduler.generateSchedule(startDepot, endDepot, LocalTime.of(8, 0), 4, 2);
 
             assertFalse(result.isFeasible());
