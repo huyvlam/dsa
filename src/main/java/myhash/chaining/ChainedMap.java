@@ -5,6 +5,19 @@ import myhash.HashUtil;
 import java.util.Objects;
 
 public class ChainedMap<K, V> {
+
+    private static class Entry<K, V> {
+        final K key;
+        V value;
+        Entry<K, V> next;
+
+        Entry(K key, V value, Entry<K, V> next) {
+            this.key = key;
+            this.value = value;
+            this.next = next;
+        }
+    }
+
     private Entry<K, V>[] entries;
     private double threshold;
     private int mask;
