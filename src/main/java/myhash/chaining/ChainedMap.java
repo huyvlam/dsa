@@ -59,7 +59,7 @@ public class ChainedMap<K, V> {
         // 2. Create a new array for entries
         Entry<K, V>[] newEntries = (Entry<K, V>[]) new Entry[newCapacity];
 
-        // 3. Re-hash each entry
+        // 3. Re-hash every entry
         for (int i = 0; i < entries.length; i++) {
             Entry<K, V> cur = entries[i];
 
@@ -70,9 +70,10 @@ public class ChainedMap<K, V> {
                 // Calculate new index
                 int newIndex = HashUtil.hash(cur.key) & newMask;
 
-                // Set the head of new entries to current next
+                // Set the list of new entries to current next
                 cur.next = newEntries[newIndex];
-                // Insert at the head of new entries
+                // We insert each entry to the head of new bucket
+                // This reverse the order of elements in the old linked list
                 newEntries[newIndex] = cur;
 
                 // Continue to the next node
