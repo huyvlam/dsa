@@ -52,21 +52,30 @@ public class ChainedMap<K, V> {
 
     @SuppressWarnings("unchecked")
     public void resize() {
+        // 1. Double the current capacity
         int newCapacity = entries.length * 2;
+        // Calculate new mask per new capacity
         int newMask = newCapacity - 1;
+        // 2. Create a new array for entries
         Entry<K, V>[] newEntries = (Entry<K, V>[]) new Entry[newCapacity];
 
+        // 3. Re-hash each entry
         for (int i = 0; i < entries.length; i++) {
             Entry<K, V> cur = entries[i];
 
             while (cur != null) {
+                // Save next before we change it
                 Entry<K, V> next = cur.next;
 
-                int index = HashUtil.hash(cur.key) & newMask;
+                // Calculate new index
+                int newIndex = HashUtil.hash(cur.key) & newMask;
 
-                cur.next = newEntries[index];
-                newEntries[index] = cur;
+                // Set the head of new entries to current next
+                cur.next = newEntries[newIndex];
+                // Insert at the head of new entries
+                newEntries[newIndex] = cur;
 
+                // Continue to the next node
                 cur = next;
             }
         }
