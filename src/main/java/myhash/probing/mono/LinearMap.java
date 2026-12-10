@@ -1,6 +1,6 @@
 package myhash.probing.mono;
 
-import myhash.probing.FlatNode;
+import myhash.probing.HashNode;
 import myhash.HashUtil;
 
 import java.util.Objects;
@@ -32,8 +32,8 @@ public class LinearMap<K, V> extends MonoFlatMap<K, V> {
         int gap = 1;
         int index = orig;
 
-        while (table[index] != null && gap <= table.length) {
-            FlatNode<K, V> cur = table[index];
+        while (tableOfNodes[index] != null && gap <= tableOfNodes.length) {
+            HashNode<K, V> cur = tableOfNodes[index];
 
             if (Objects.equals(cur.key, key)) {
                 recordMetrics(gap, gap);
@@ -47,18 +47,25 @@ public class LinearMap<K, V> extends MonoFlatMap<K, V> {
         return null;
     }
 
+    /**
+     * Note: We opt not to use Tombstone in Linear Probing due to the incurring cost in 'put' method.
+     *       Although it does prevent premature resizing during 'insert', 'delete'
+     */
     @Override
     protected void resize() {
-        int newCap = table.length * 2;
-        FlatNode<K, V>[] newTable = (FlatNode<K, V>[]) new FlatNode[newCap];
+        int newCap = tableOfNodes.length * 2;
+        HashNode<K, V>[] newTable = (HashNode<K, V>[]) new HashNode[newCap];
 
-        for (FlatNode<K, V> cur : table) {
-            if (cur != null) probe(cur.key, cur.value, newTable);
+        for (HashNode<K, V> cur : tableOfNodes) {
+            // No check for deleted node since tombstone is not being used
+            if (cur != null) {
+                probe(cur.key, cur.value, newTable);
+            }
         }
 
-        table = newTable;
-        threshold = table.length * LOAD_FACTOR;
-        mask = table.length - 1;
+        tableOfNodes = newTable;
+        threshold = tableOfNodes.length * LOAD_FACTOR;
+        mask = tableOfNodes.length - 1;
     }
 
     // Backshifting reduces the number of probes when performing 'put', 'get'
@@ -68,8 +75,8 @@ public class LinearMap<K, V> extends MonoFlatMap<K, V> {
         int gap = 1;
         int index = orig;
 
-        while (table[index] != null && gap <= table.length) {
-            FlatNode<K, V> cur = table[index];
+        while (tableOfNodes[index] != null && gap <= tableOfNodes.length) {
+            HashNode<K, V> cur = tableOfNodes[index];
 
             if (Objects.equals(cur.key, key)) {
                 V removed = cur.value;
@@ -78,19 +85,19 @@ public class LinearMap<K, V> extends MonoFlatMap<K, V> {
 
                 while (true) {
                     index = (index + 1) & mask;
-                    cur = table[index];
+                    cur = tableOfNodes[index];
 
                     if (cur == null) break;
 
                     int ideal = HashUtil.hash(cur.key) & mask;
 
                     if (!isBetween(vacant, index, ideal)) {
-                        table[vacant] = table[index];
+                        tableOfNodes[vacant] = tableOfNodes[index];
                         vacant = index;
                     }
                     gap++;
                 }
-                table[vacant] = null;
+                tableOfNodes[vacant] = null;
                 size--;
                 recordMetrics(gap, deletedGap);
 
@@ -105,7 +112,9 @@ public class LinearMap<K, V> extends MonoFlatMap<K, V> {
     }
 
     private boolean isBetween(int vacant, int cur, int ideal) {
-        if (vacant <= cur) return vacant < ideal && ideal <= cur;
+        if (vacant <= cur) {
+            return vacant < ideal && ideal <= cur;
+        }
         return vacant < ideal || ideal <= cur;
     }
 
@@ -115,8 +124,8 @@ public class LinearMap<K, V> extends MonoFlatMap<K, V> {
         int gap = 1;
         int index = orig;
 
-        while (table[index] != null && gap <= table.length) {
-            FlatNode<K, V> cur = table[index];
+        while (tableOfNodes[index] != null && gap <= tableOfNodes.length) {
+            HashNode<K, V> cur = tableOfNodes[index];
 
             if (Objects.equals(cur.key, key)) {
                 recordMetrics(gap, gap);
@@ -133,7 +142,7 @@ public class LinearMap<K, V> extends MonoFlatMap<K, V> {
 
     @Override
     public boolean containsValue(V value) {
-        for (FlatNode<K, V> node : table) {
+        for (HashNode<K, V> node : tableOfNodes) {
             if (node != null && Objects.equals(node.value, value)) {
                 return true;
             }
@@ -142,14 +151,14 @@ public class LinearMap<K, V> extends MonoFlatMap<K, V> {
     }
 
     @Override
-    protected V probe(K key, V val, FlatNode<K, V>[] tab) {
-        int tabMask = tab.length - 1;
+    protected V probe(K key, V val, HashNode<K, V>[] table) {
+        int tabMask = table.length - 1;
         int orig = HashUtil.hash(key) & tabMask;
         int gap = 1;
         int index = orig;
 
-        while (gap <= tab.length) {
-            FlatNode<K, V> cur = tab[index];
+        while (gap <= table.length) {
+            HashNode<K, V> cur = table[index];
 
             if (cur == null) break;
 
@@ -165,8 +174,8 @@ public class LinearMap<K, V> extends MonoFlatMap<K, V> {
             gap++;
         }
 
-        if (tab[index] == null) {
-            tab[index] = new FlatNode<K, V>(key, val);
+        if (table[index] == null) {
+            table[index] = new HashNode<K, V>(key, val);
             recordMetrics(gap, gap);
 
             return null;
