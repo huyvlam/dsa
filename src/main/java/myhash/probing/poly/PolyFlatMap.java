@@ -1,7 +1,7 @@
 package myhash.probing.poly;
 
 import myhash.HashUtil;
-import myhash.probing.FlatNode;
+import myhash.probing.HashNode;
 
 import java.util.Objects;
 import java.util.function.Predicate;
@@ -13,7 +13,7 @@ public class PolyFlatMap<K, V> {
     private static final ProbeStrategy DOUBLE =  (orig, gap, mask, stride) -> (orig + gap * stride) & mask;
 
     private final ProbeStrategy strategy;
-    private FlatNode<K, V>[] table;
+    private HashNode<K, V>[] table;
     private double threshold;
     private int mask;
     private int size;
@@ -33,7 +33,7 @@ public class PolyFlatMap<K, V> {
         INIT_CAPACITY = HashUtil.tableSize(capacity);
         LOAD_FACTOR = factor > 0 ? factor : getLoadFactor(probe);
         this.strategy = getProbeStrategy(probe);
-        table = new FlatNode[INIT_CAPACITY];
+        table = new HashNode[INIT_CAPACITY];
         threshold = table.length * LOAD_FACTOR;
         mask = table.length - 1;
         size = 0;
@@ -51,7 +51,7 @@ public class PolyFlatMap<K, V> {
     }
 
     public void clear() {
-        table = new FlatNode[INIT_CAPACITY];
+        table = new HashNode[INIT_CAPACITY];
         threshold = table.length * LOAD_FACTOR;
         mask = table.length - 1;
         size = 0;
@@ -71,9 +71,9 @@ public class PolyFlatMap<K, V> {
     @SuppressWarnings("unchecked")
     public void resize() {
         int newCapacity = table.length * 2;
-        FlatNode<K, V>[] newTable = (FlatNode<K, V>[]) new FlatNode[newCapacity];
+        HashNode<K, V>[] newTable = (HashNode<K, V>[]) new HashNode[newCapacity];
 
-        for (FlatNode<K, V> cur : table) {
+        for (HashNode<K, V> cur : table) {
             // Filter out deleted nodes for garbage collection (Tombstone Purging)
             if (cur != null && !cur.deleted) {
                 probe(cur.key, cur.value, newTable);
@@ -143,7 +143,7 @@ public class PolyFlatMap<K, V> {
     }
 
     public boolean containsValue(V  value) {
-        for (FlatNode<K, V> node : table) {
+        for (HashNode<K, V> node : table) {
             if (node != null && !node.deleted && Objects.equals(node.value, value)) {
                 return true;
             }
@@ -160,7 +160,7 @@ public class PolyFlatMap<K, V> {
         return totalOperations == 0 ? 0 : (double) totalStorageDistance / totalOperations;
     }
 
-    private <K, V> V probe(K key, V value, FlatNode<K, V>[] tab) {
+    private <K, V> V probe(K key, V value, HashNode<K, V>[] tab) {
         int tabMask = tab.length - 1;
         int origIndex = HashUtil.hash(key) & tabMask;
         int gap = 1;
@@ -171,7 +171,7 @@ public class PolyFlatMap<K, V> {
         int deletedGap = -1;
 
         while (gap <= tab.length) {
-            FlatNode<K, V> node = tab[index];
+            HashNode<K, V> node = tab[index];
 
             // Found empty slot, stop
             if (node == null) break;
@@ -198,7 +198,7 @@ public class PolyFlatMap<K, V> {
 
         // Reuse the tombstone we found (Lazy Substitution)
         if (deletedIndex != -1) {
-            FlatNode<K, V> reuse = tab[deletedIndex];
+            HashNode<K, V> reuse = tab[deletedIndex];
             reuse.key = key;
             reuse.value = value;
             reuse.deleted = false;
@@ -209,7 +209,7 @@ public class PolyFlatMap<K, V> {
 
         // Use the slot if it is empty
         if (tab[index] == null) {
-            tab[index] = new FlatNode<K, V>(key, value);
+            tab[index] = new HashNode<K, V>(key, value);
             recordMetrics(gap, gap);
 
             return null;
@@ -219,14 +219,14 @@ public class PolyFlatMap<K, V> {
         throw new IllegalStateException("Capacity is exceeded");
     }
 
-    private <K, V> void probe(K key, Predicate<FlatNode<K, V>> action) {
+    private <K, V> void probe(K key, Predicate<HashNode<K, V>> action) {
         int origIndex = HashUtil.hash(key) & mask;
         int gap = 1;
         int stride = strategy == DOUBLE ? HashUtil.stride(key) : 0;
         int index = origIndex;
 
         while (table[index] != null && gap <= table.length) {
-            if (!action.test((FlatNode<K, V>) table[index])) return;
+            if (!action.test((HashNode<K, V>) table[index])) return;
 
             index = strategy.nextIndex(origIndex, gap, mask, stride);
             gap++;

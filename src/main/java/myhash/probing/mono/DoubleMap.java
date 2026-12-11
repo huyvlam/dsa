@@ -1,7 +1,7 @@
 package myhash.probing.mono;
 
 import myhash.HashUtil;
-import myhash.probing.FlatNode;
+import myhash.probing.HashNode;
 
 import java.util.Objects;
 
@@ -28,8 +28,8 @@ public class DoubleMap<K, V> extends MonoFlatMap<K, V> {
         int index = orig;
         int stride = HashUtil.stride(key); // Cache to avoid repetitive computing
 
-        while (table[index] != null && gap <= table.length) {
-            FlatNode<K, V> cur = table[index];
+        while (tableOfNodes[index] != null && gap <= tableOfNodes.length) {
+            HashNode<K, V> cur = tableOfNodes[index];
 
             if (!cur.deleted && Objects.equals(cur.key, key)) {
                 V removed = cur.value;
@@ -58,8 +58,8 @@ public class DoubleMap<K, V> extends MonoFlatMap<K, V> {
         int index = orig;
         int stride = HashUtil.stride(key);
 
-        while (table[index] != null && gap <= table.length) {
-            FlatNode<K, V> cur = table[index];
+        while (tableOfNodes[index] != null && gap <= tableOfNodes.length) {
+            HashNode<K, V> cur = tableOfNodes[index];
 
             if (!cur.deleted && Objects.equals(cur.key, key)) {
                 recordMetrics(gap, gap);
@@ -81,8 +81,8 @@ public class DoubleMap<K, V> extends MonoFlatMap<K, V> {
         int index = orig;
         int stride = HashUtil.stride(key);
 
-        while (table[index] != null && gap <= table.length) {
-            FlatNode<K, V> cur = table[index];
+        while (tableOfNodes[index] != null && gap <= tableOfNodes.length) {
+            HashNode<K, V> cur = tableOfNodes[index];
 
             if (!cur.deleted && Objects.equals(cur.key, key)) {
                 recordMetrics(gap, gap);
@@ -98,8 +98,8 @@ public class DoubleMap<K, V> extends MonoFlatMap<K, V> {
     }
 
     @Override
-    protected V probe(K key, V value, FlatNode<K, V>[] tab) {
-        int tabMask = tab.length - 1;
+    protected V probe(K key, V value, HashNode<K, V>[] table) {
+        int tabMask = table.length - 1;
         int orig = HashUtil.hash(key) & tabMask;
         int stride = HashUtil.stride(key);
         int gap = 1;
@@ -108,8 +108,8 @@ public class DoubleMap<K, V> extends MonoFlatMap<K, V> {
         int deletedIndex = -1;
         int deletedGap = -1;
 
-        while (gap <= tab.length) {
-            FlatNode<K, V> cur = tab[index];
+        while (gap <= table.length) {
+            HashNode<K, V> cur = table[index];
 
             // Found empty slot
             if (cur == null) break;
@@ -136,7 +136,7 @@ public class DoubleMap<K, V> extends MonoFlatMap<K, V> {
 
         // Reuse the tombstone we found (Lazy Substitution)
         if (deletedIndex != -1) {
-            FlatNode<K, V> reuse = tab[deletedIndex];
+            HashNode<K, V> reuse = table[deletedIndex];
             reuse.key = key;
             reuse.value = value;
             reuse.deleted = false;
@@ -146,8 +146,8 @@ public class DoubleMap<K, V> extends MonoFlatMap<K, V> {
         }
 
         // Use the slot if it is empty
-        if (tab[index] == null) {
-            tab[index] = new FlatNode<K, V>(key, value);
+        if (table[index] == null) {
+            table[index] = new HashNode<K, V>(key, value);
             recordMetrics(gap, gap);
 
             return null;
