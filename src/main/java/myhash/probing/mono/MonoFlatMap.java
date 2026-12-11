@@ -1,12 +1,12 @@
 package myhash.probing.mono;
 
 import myhash.HashUtil;
-import myhash.probing.FlatNode;
+import myhash.probing.HashNode;
 
 import java.util.Objects;
 
 public abstract class MonoFlatMap<K, V> {
-    protected FlatNode<K, V>[] tableOfEntries;
+    protected HashNode<K, V>[] tableOfNodes;
     protected double threshold;
     protected int mask;
     protected int size;
@@ -25,9 +25,9 @@ public abstract class MonoFlatMap<K, V> {
 
         INIT_CAPACITY = HashUtil.tableSize(capacity);
         LOAD_FACTOR = factor;
-        tableOfEntries = new FlatNode[INIT_CAPACITY];
-        threshold = tableOfEntries.length * LOAD_FACTOR;
-        mask = tableOfEntries.length - 1;
+        tableOfNodes = new HashNode[INIT_CAPACITY];
+        threshold = tableOfNodes.length * LOAD_FACTOR;
+        mask = tableOfNodes.length - 1;
         size = 0;
         totalSearches = 0;
         totalOperations = 0;
@@ -35,9 +35,9 @@ public abstract class MonoFlatMap<K, V> {
     }
 
     public void clear() {
-        tableOfEntries = new FlatNode[INIT_CAPACITY];
-        threshold = tableOfEntries.length * LOAD_FACTOR;
-        mask = tableOfEntries.length - 1;
+        tableOfNodes = new HashNode[INIT_CAPACITY];
+        threshold = tableOfNodes.length * LOAD_FACTOR;
+        mask = tableOfNodes.length - 1;
         size = 0;
         totalSearches = 0;
         totalOperations = 0;
@@ -52,13 +52,16 @@ public abstract class MonoFlatMap<K, V> {
         return size;
     }
 
+    /**
+     * Note: Tombstone incur a lookup cost for get call due to longer probe sequence
+     */
     public V get(K key) {
         int orig = HashUtil.hash(key) & mask;
         int gap = 1;
         int index = orig;
 
-        while (tableOfEntries[index] != null && gap <= tableOfEntries.length) {
-            FlatNode<K, V> cur = tableOfEntries[index];
+        while (tableOfNodes[index] != null && gap <= tableOfNodes.length) {
+            HashNode<K, V> cur = tableOfNodes[index];
 
             if (!cur.deleted && Objects.equals(cur.key, key)) {
                 recordMetrics(gap, gap);
@@ -73,12 +76,12 @@ public abstract class MonoFlatMap<K, V> {
     }
 
     public V put(K key, V value) {
-        // Check if we need to resize to avoid getting stuck in probe loop
+        // Check right away for resize to avoid infinite probe loop
         if (size >= threshold) {
             resize();
         }
 
-        V result = probe(key, value, tableOfEntries);
+        V result = probe(key, value, tableOfNodes);
         // New entry inserted, we increment the size
         if (result == null) {
             size++;
@@ -88,28 +91,33 @@ public abstract class MonoFlatMap<K, V> {
     }
 
     protected void resize() {
-        int newCapacity = tableOfEntries.length * 2;
-        FlatNode<K, V>[] newTable = (FlatNode<K, V>[]) new FlatNode[newCapacity];
+        int newCapacity = tableOfNodes.length * 2;
+        HashNode<K, V>[] newTable = (HashNode<K, V>[]) new HashNode[newCapacity];
 
-        for (FlatNode<K, V> cur : tableOfEntries) {
-            // Filter out deleted nodes for garbage collection (Tombstone Purging)
+        for (HashNode<K, V> cur : tableOfNodes) {
+            // Tombstone Purging - filter out deleted nodes for garbage collection
             if (cur != null && !cur.deleted) {
+                // Find available slots in new table to insert data
                 probe(cur.key, cur.value, newTable);
             }
         }
-        tableOfEntries = newTable;
-        threshold = tableOfEntries.length * LOAD_FACTOR;
-        mask = tableOfEntries.length - 1;
+
+        // Update tableOfNodes and other related properties
+        tableOfNodes = newTable;
+        threshold = tableOfNodes.length * LOAD_FACTOR;
+        mask = tableOfNodes.length - 1;
     }
 
-    // Tombstone is well-suited to quadratic probe and double hash
+    /**
+     * Note: Tombstone performs well for quadratic probe and double hash
+     */
     public V remove(K key) {
         int orig = HashUtil.hash(key) & mask;
         int gap = 1;
         int index = orig;
 
-        while (tableOfEntries[index] != null && gap <= tableOfEntries.length) {
-            FlatNode<K, V> cur = tableOfEntries[index];
+        while (tableOfNodes[index] != null && gap <= tableOfNodes.length) {
+            HashNode<K, V> cur = tableOfNodes[index];
 
             if (!cur.deleted && Objects.equals(cur.key, key)) {
                 V removed = cur.value;
@@ -134,8 +142,8 @@ public abstract class MonoFlatMap<K, V> {
         int gap = 1;
         int index = orig;
 
-        while (tableOfEntries[index] != null && gap <= tableOfEntries.length) {
-            FlatNode<K, V> cur = tableOfEntries[index];
+        while (tableOfNodes[index] != null && gap <= tableOfNodes.length) {
+            HashNode<K, V> cur = tableOfNodes[index];
 
             if (!cur.deleted && Objects.equals(cur.key, key)) {
                 recordMetrics(gap, gap);
@@ -150,7 +158,7 @@ public abstract class MonoFlatMap<K, V> {
     }
 
     public boolean containsValue(V value) {
-        for (FlatNode<K, V> node : tableOfEntries) {
+        for (HashNode<K, V> node : tableOfNodes) {
             if (node != null && !node.deleted && Objects.equals(node.value, value)) {
                 return true;
             }
@@ -158,15 +166,18 @@ public abstract class MonoFlatMap<K, V> {
         return false;
     }
 
+    // Compute the probing search average before data is inserted
     public double searchAverage() {
         return totalOperations == 0 ? 0 : (double) totalSearches / totalOperations;
     }
 
+    // Compute the average gap reduced from array clustering
     public double storageAverage() {
         return totalOperations == 0 ? 0 : (double) totalStorageDistance / totalOperations;
     }
 
-    protected V probe(K key, V value, FlatNode<K, V>[] table) {
+    // Probe the array to find next available slot for a colliding key
+    protected V probe(K key, V value, HashNode<K, V>[] table) {
         int tableMask = table.length - 1;
         int initialIndex = HashUtil.hash(key) & tableMask;
         int gap = 1;
@@ -175,9 +186,9 @@ public abstract class MonoFlatMap<K, V> {
         int deletedIndex = -1;
         int deletedGap = -1;
 
-        // Check all slots for availability
+        // Check to ensure the table is not full/corrupted then scan all slots for availability
         while (gap <= table.length) {
-            FlatNode<K, V> cur = table[index];
+            HashNode<K, V> cur = table[index];
 
             // Found empty slot, we stop the loop and continue to insert
             if (cur == null) break;
@@ -205,7 +216,7 @@ public abstract class MonoFlatMap<K, V> {
 
         // Lazy Substitution - use the tombstone we found earlier
         if (deletedIndex != -1) {
-            FlatNode<K, V> reuse = table[deletedIndex];
+            HashNode<K, V> reuse = table[deletedIndex];
             reuse.key = key;
             reuse.value = value;
             reuse.deleted = false;
@@ -216,7 +227,7 @@ public abstract class MonoFlatMap<K, V> {
 
         // Insert new entry into the empty slot
         if (table[index] == null) {
-            table[index] = new FlatNode<K, V>(key, value);
+            table[index] = new HashNode<K, V>(key, value);
             recordMetrics(gap, gap);
 
             return null;
@@ -226,6 +237,7 @@ public abstract class MonoFlatMap<K, V> {
         throw new IllegalStateException("Capacity is exceeded");
     }
 
+    // Store these performance metrics for statistical analysis and benchmark testing
     protected void recordMetrics(int searchGap, int storageGap) {
         totalSearches += searchGap;
         totalStorageDistance += storageGap;
