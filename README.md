@@ -6,12 +6,12 @@ A zero-dependency Java library implementing core data structures, algorithms, en
 
 ## Core Data Structures
 
-* **`[HashMap](myhash/README.md)`**: Implementation strategies,
+* **`[HashMap](src/main/java/myhash/README.md)`**: Implementation strategies,
   collision resolution, memory models, and performance benchmarks.
 * **`CircularArrayQueue` & `MyPriorityQueue`**: Primitive-backed circular buffer queue and binary min-heap.
 * **`DisjointSet` & `GenericDisjointSet`**: Union-Find implementations with path compression and union-by-rank.
 * **`Trie`**: Prefix tree for fast string lookup and prefix matching.
-* **`[AdjListGraph<V, E>](mygraph/README.md)`**: Graph architecture, algorithms,
+* **`[AdjListGraph<V, E>](src/main/java/mygraph/README.md)`**: Graph architecture, algorithms,
   and future Python-based transit routing applications.
 
 ## Testing
