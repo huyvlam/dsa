@@ -7,13 +7,15 @@ import java.util.Objects;
 import java.util.function.Predicate;
 
 public class PolyFlatMap<K, V> {
+
     public enum Probe { LINEAR, QUADRATIC, DOUBLE }
+
     private static final ProbeStrategy LINEAR = (orig, gap, mask, stride) -> (orig + gap) & mask;
     private static final ProbeStrategy QUADRATIC = (orig, gap, mask, stride) -> (orig + gap * gap) & mask;
     private static final ProbeStrategy DOUBLE =  (orig, gap, mask, stride) -> (orig + gap * stride) & mask;
 
     private final ProbeStrategy strategy;
-    private HashNode<K, V>[] table;
+    private HashNode<K, V>[] tableOfNodes;
     private double threshold;
     private int mask;
     private int size;
@@ -33,9 +35,9 @@ public class PolyFlatMap<K, V> {
         INIT_CAPACITY = HashUtil.tableSize(capacity);
         LOAD_FACTOR = factor > 0 ? factor : getLoadFactor(probe);
         this.strategy = getProbeStrategy(probe);
-        table = new HashNode[INIT_CAPACITY];
-        threshold = table.length * LOAD_FACTOR;
-        mask = table.length - 1;
+        tableOfNodes = new HashNode[INIT_CAPACITY];
+        threshold = tableOfNodes.length * LOAD_FACTOR;
+        mask = tableOfNodes.length - 1;
         size = 0;
         totalSearches = 0;
         totalOperations = 0;
@@ -51,9 +53,9 @@ public class PolyFlatMap<K, V> {
     }
 
     public void clear() {
-        table = new HashNode[INIT_CAPACITY];
-        threshold = table.length * LOAD_FACTOR;
-        mask = table.length - 1;
+        tableOfNodes = new HashNode[INIT_CAPACITY];
+        threshold = tableOfNodes.length * LOAD_FACTOR;
+        mask = tableOfNodes.length - 1;
         size = 0;
         totalSearches = 0;
         totalOperations = 0;
@@ -70,25 +72,25 @@ public class PolyFlatMap<K, V> {
 
     @SuppressWarnings("unchecked")
     public void resize() {
-        int newCapacity = table.length * 2;
+        int newCapacity = tableOfNodes.length * 2;
         HashNode<K, V>[] newTable = (HashNode<K, V>[]) new HashNode[newCapacity];
 
-        for (HashNode<K, V> cur : table) {
+        for (HashNode<K, V> cur : tableOfNodes) {
             // Filter out deleted nodes for garbage collection (Tombstone Purging)
             if (cur != null && !cur.deleted) {
                 probe(cur.key, cur.value, newTable);
             }
         }
 
-        table = newTable;
-        threshold = table.length * LOAD_FACTOR;
-        mask = table.length - 1;
+        tableOfNodes = newTable;
+        threshold = tableOfNodes.length * LOAD_FACTOR;
+        mask = tableOfNodes.length - 1;
     }
 
     public V put(K key, V value) {
         if (size >= threshold) resize();
 
-        V result = probe(key, value, table);
+        V result = probe(key, value, tableOfNodes);
         if (result == null) size++;
 
         return result;
@@ -143,7 +145,7 @@ public class PolyFlatMap<K, V> {
     }
 
     public boolean containsValue(V  value) {
-        for (HashNode<K, V> node : table) {
+        for (HashNode<K, V> node : tableOfNodes) {
             if (node != null && !node.deleted && Objects.equals(node.value, value)) {
                 return true;
             }
@@ -160,8 +162,11 @@ public class PolyFlatMap<K, V> {
         return totalOperations == 0 ? 0 : (double) totalStorageDistance / totalOperations;
     }
 
-    private <K, V> V probe(K key, V value, HashNode<K, V>[] tab) {
-        int tabMask = tab.length - 1;
+    /**
+     * Used in `put`, `resize` methods
+     */
+    private <K, V> V probe(K key, V value, HashNode<K, V>[] table) {
+        int tabMask = table.length - 1;
         int origIndex = HashUtil.hash(key) & tabMask;
         int gap = 1;
         int stride = strategy == DOUBLE ? HashUtil.stride(key) : 0;
@@ -170,8 +175,8 @@ public class PolyFlatMap<K, V> {
         int deletedIndex = -1;
         int deletedGap = -1;
 
-        while (gap <= tab.length) {
-            HashNode<K, V> node = tab[index];
+        while (gap <= table.length) {
+            HashNode<K, V> node = table[index];
 
             // Found empty slot, stop
             if (node == null) break;
@@ -198,7 +203,7 @@ public class PolyFlatMap<K, V> {
 
         // Reuse the tombstone we found (Lazy Substitution)
         if (deletedIndex != -1) {
-            HashNode<K, V> reuse = tab[deletedIndex];
+            HashNode<K, V> reuse = table[deletedIndex];
             reuse.key = key;
             reuse.value = value;
             reuse.deleted = false;
@@ -208,8 +213,8 @@ public class PolyFlatMap<K, V> {
         }
 
         // Use the slot if it is empty
-        if (tab[index] == null) {
-            tab[index] = new HashNode<K, V>(key, value);
+        if (table[index] == null) {
+            table[index] = new HashNode<K, V>(key, value);
             recordMetrics(gap, gap);
 
             return null;
@@ -219,14 +224,17 @@ public class PolyFlatMap<K, V> {
         throw new IllegalStateException("Capacity is exceeded");
     }
 
+    /**
+     * Used in `get`, `remove`, `containsKey` methods
+     */
     private <K, V> void probe(K key, Predicate<HashNode<K, V>> action) {
         int origIndex = HashUtil.hash(key) & mask;
         int gap = 1;
         int stride = strategy == DOUBLE ? HashUtil.stride(key) : 0;
         int index = origIndex;
 
-        while (table[index] != null && gap <= table.length) {
-            if (!action.test((HashNode<K, V>) table[index])) return;
+        while (tableOfNodes[index] != null && gap <= tableOfNodes.length) {
+            if (!action.test((HashNode<K, V>) tableOfNodes[index])) return;
 
             index = strategy.nextIndex(origIndex, gap, mask, stride);
             gap++;
@@ -257,4 +265,8 @@ public class PolyFlatMap<K, V> {
             default -> throw new IllegalArgumentException("Unsupported probe strategy: " + probe);
         };
     }
+
+    /**
+     * TODO: Implement `toString()` method for debugging, `keySet()` to return Set of active keys
+     */
 }
