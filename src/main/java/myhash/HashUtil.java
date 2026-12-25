@@ -14,7 +14,7 @@ public class HashUtil {
         // mix up bits for even distribution (minimize clustering)
         hash = hash ^ (hash >>> 16);
 
-        // 0x7FFFFFFF ensures the hash is positive
+        // `0x7FFFFFFF` - ensures the hash is positive
 //        return (hash & 0x7FFFFFFF) % size; // since we enforce the power of 2, this step is redundant
 
         // & (size - 1) optimize mod % size (MUST be a power of 2)
@@ -32,7 +32,7 @@ public class HashUtil {
         int hash = key == null ? 0 : key.hashCode();
 
         // `& 0x7FFFFFFF` - clears sign bit and ensure a positive output number
-        // `| 1` - ensure the output number is odd
+        // `| 1` - ensure the output number is odd since we use Power of 2 table size
         return ((hash & 0x7FFFFFFF) % 32) | 1;
     }
 

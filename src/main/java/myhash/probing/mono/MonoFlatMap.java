@@ -8,12 +8,12 @@ import java.util.Objects;
 public abstract class MonoFlatMap<K, V> {
     protected HashNode<K, V>[] tableOfNodes;
     protected double threshold;
-    protected int mask;
+    protected int mask; // used in combination w/ `HashUtil.hash()` to ensure positive output
     protected int size;
 
     private long totalOperations;
-    private long totalSearches;
-    private long totalStorageDistance;
+    private long totalSearches; // total number of searches before an empty (null) slot is found
+    private long totalStorageDistance; // total number of slots skipped over (from the orig hash index) before we find the first one that can be reused
 
     protected final int INIT_CAPACITY;
     protected final double LOAD_FACTOR;
@@ -102,7 +102,7 @@ public abstract class MonoFlatMap<K, V> {
             }
         }
 
-        // Update tableOfNodes and other related properties
+        // Data transfer completed successfully, now we replace current table w/ the new one
         tableOfNodes = newTable;
         threshold = tableOfNodes.length * LOAD_FACTOR;
         mask = tableOfNodes.length - 1;
@@ -176,24 +176,25 @@ public abstract class MonoFlatMap<K, V> {
         return totalOperations == 0 ? 0 : (double) totalStorageDistance / totalOperations;
     }
 
-    // Probe the array to find next available slot for a colliding key
+    // Probe the array to find next available slot for the colliding key
     protected V probe(K key, V value, HashNode<K, V>[] table) {
-        int tableMask = table.length - 1;
-        int initialIndex = HashUtil.hash(key) & tableMask;
-        int gap = 1;
+        int tableLength = table.length; // retrieve table length once and cache it
+        int tableMask = tableLength - 1; // ensure the number is positive always
+        int origIndex = HashUtil.hash(key) & tableMask;
+        int gap = 1; // initialize the search distance w/ 1
 
-        int index = initialIndex;
+        int index = origIndex;
         int deletedIndex = -1;
-        int deletedGap = -1;
+        int deletedGap = -1; // track the gap where tombstone is seen
 
-        // Check to ensure the table is not full/corrupted then scan all slots for availability
-        while (gap <= table.length) {
+        // Ensure the table is not full/corrupted before scanning available slot
+        while (gap <= tableLength) {
             HashNode<K, V> cur = table[index];
 
-            // Found empty slot, we stop the loop and continue to insert
+            // Found empty slot, we stop the loop and continue to insertion
             if (cur == null) break;
 
-            // Found existing key, we update the value
+            // Found existing key, we update the entry w/ new value
             if (!cur.deleted && Objects.equals(cur.key, key)) {
                 V prevValue = cur.value;
                 cur.value = value;
@@ -203,14 +204,15 @@ public abstract class MonoFlatMap<K, V> {
                 return prevValue;
             }
 
-            // Found tombstone, we save it for reuse later, but for now we keep looping
+            // Found tombstone, we save it for Lazy Substitution
+            // For now we keep looping until an empty slot is found
             if (cur.deleted && deletedIndex == -1) {
                 deletedIndex = index;
-                deletedGap = gap;
+                deletedGap = gap; // keep track of the actual slot being used (not the search distance)
             }
 
             // Found hash collision, we compute the next probe index
-            index = nextIndex(initialIndex, gap, tableMask);
+            index = nextIndex(origIndex, gap, tableMask);
             gap++;
         }
 
