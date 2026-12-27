@@ -12,7 +12,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import java.util.stream.Stream;
 
 @Disabled
-class HashTrifectaTest {
+class HashTrifectaPerformanceTest {
     static int size = 262144;
 
     static Stream<Arguments> monoProvider() {
